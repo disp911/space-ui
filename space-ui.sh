@@ -556,23 +556,79 @@ ufw_allows() {
     ufw show added 2> /dev/null | grep -Eq "^ufw allow (in )?(${1}(/tcp)?|${2:-$1})$"
 }
 
+# panel_ports prints the TCP ports the panel needs open, one "port service"
+# per line, the service as ufw and firewalld name it, if any. Behind REALITY
+# that is 443 for the website and the panel, and 80 for the certificate
+# checks and the redirect to HTTPS. On a port of its own it is that port, and
+# with a name to certify 80 for the checks too, unless the port is 80 or 443.
+panel_ports() {
+    [[ -x ${space_ui_folder}/space-ui ]] || return
+    if [[ "$(site_value "website mode")" == "reality" ]]; then
+        echo "443 https"
+        echo "80 http"
+        return
+    fi
+    local port
+    port=$(${space_ui_folder}/space-ui setting -show true | grep -Eo '^port: .+' | awk '{print $2}')
+    [[ -z "$port" ]] && return
+    case "$port" in
+        80) echo "80 http" ;;
+        443) echo "443 https" ;;
+        *)
+            echo "$port"
+            [[ -n "$(site_value "website name")" ]] && echo "80 http"
+            ;;
+    esac
+}
+
+# active_firewall prints ufw or firewalld when one of them filters incoming
+# connections, and nothing otherwise.
+active_firewall() {
+    if command -v ufw > /dev/null 2>&1 && ufw status 2> /dev/null | grep -q '^Status: active'; then
+        ufw status verbose 2> /dev/null | grep -Eq '^Default: (deny|reject) \(incoming\)' && echo ufw
+    elif command -v firewall-cmd > /dev/null 2>&1 && [[ "$(firewall-cmd --state 2> /dev/null)" == "running" ]]; then
+        echo firewalld
+    fi
+}
+
+# firewall_notice warns, after an installation or with the panel's address,
+# when the active firewall blocks a port the panel needs, and prints the
+# command that opens them. It changes nothing itself.
+firewall_notice() {
+    local firewall port service blocked=()
+    firewall=$(active_firewall)
+    [[ -z "$firewall" ]] && return
+    while read -r port service; do
+        if [[ "$firewall" == "ufw" ]]; then
+            ufw_allows "$port" "$service" && continue
+        else
+            firewall-cmd -q --query-port="${port}/tcp" 2> /dev/null && continue
+            [[ -n "$service" ]] && firewall-cmd -q --query-service="$service" 2> /dev/null && continue
+        fi
+        blocked+=("$port")
+    done < <(panel_ports)
+    [[ ${#blocked[@]} -eq 0 ]] && return
+    local cmd
+    if [[ "$firewall" == "ufw" ]]; then
+        cmd=$(printf 'ufw allow %s/tcp && ' "${blocked[@]}")
+        cmd=${cmd% && }
+    else
+        cmd="firewall-cmd --permanent$(printf ' --add-port=%s/tcp' "${blocked[@]}") && firewall-cmd --reload"
+    fi
+    echo -e "${yellow}${firewall} blocks TCP ports the panel needs: ${blocked[*]}. Open them with:${plain}"
+    echo -e "  ${cmd}"
+    echo -e "${yellow}Inbounds on other ports need their ports open too.${plain}"
+}
+
 # firewall_enable turns ufw on only once SSH and the panel stay reachable:
 # it offers to open their ports first.
 firewall_enable() {
-    local missing=() names=() port
+    local missing=() names=() port service
     port=$(ssh_port)
     ufw_allows "$port" "OpenSSH|ssh" || { missing+=("$port"); names+=("SSH ${port}"); }
-    if [[ -x ${space_ui_folder}/space-ui ]]; then
-        if [[ "$(site_value "website mode")" == "reality" ]]; then
-            port=443
-        else
-            port=$(${space_ui_folder}/space-ui setting -show true | grep -Eo '^port: .+' | awk '{print $2}')
-        fi
-        if [[ -n "$port" ]] && ! ufw_allows "$port" "https"; then
-            missing+=("$port")
-            names+=("panel ${port}")
-        fi
-    fi
+    while read -r port service; do
+        ufw_allows "$port" "$service" || { missing+=("$port"); names+=("${service:-panel} ${port}"); }
+    done < <(panel_ports)
     if [[ ${#missing[@]} -gt 0 ]]; then
         echo -e "${yellow}The firewall would block: ${names[*]}.${plain}"
         [[ "${names[0]}" == SSH* ]] && echo -e "${yellow}Without SSH you lose access to the server.${plain}"
@@ -1067,6 +1123,7 @@ site_status() {
         fi
     fi
     echo -e "${green}Access URL: ${url}${plain}"
+    firewall_notice
 }
 
 # site_menu is the menu of the website, the panel's address and certificate.
