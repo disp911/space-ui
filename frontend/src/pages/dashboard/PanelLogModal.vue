@@ -3,11 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, ApiError, saveFile } from '../../api'
 import { XButton, XCheckbox, XEmpty, XMenu, XModal, XStatusDot, type MenuItem } from '../../kit'
+import { clockOf } from '../../i18n/zone'
 import { atTop, useAutoRefresh } from './autoRefresh'
 
 /** The panel's own log, or the space-ui unit's journal with SysLog on. */
 const open = defineModel<boolean>('open', { default: false })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const counts = [10, 20, 50, 100, 500]
 // Values are the syslog priorities; the panel's own log understands them too.
@@ -32,16 +33,52 @@ const countItems = computed<MenuItem[]>(() => counts.map((n) => ({ key: String(n
 const levelItems = computed<MenuItem[]>(() => levels.map((l) => ({ key: l.value, label: l.label, dot: l.dot, checked: l.value === level.value })))
 
 // Panel lines read "2026/09/18 04:13:30 INFO - XRAY: message"; journal lines are shown as they are.
-const LINE = /^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}) ([A-Z]+) - (.*)$/
-const rows = computed(() =>
-  lines.value.map((raw) => {
+const LINE = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2}:\d{2}) ([A-Z]+) - (.*)$/
+
+interface Row {
+  time?: string
+  lvl?: string
+  tone?: string
+  src?: string
+  msg?: string
+  raw?: string
+}
+interface Day {
+  /** "2026/09/18", or empty before the first dated line. */
+  date: string
+  label: string
+  rows: Row[]
+}
+
+/**
+ * The server's date as the panel's language says it: «18 сентября», with the
+ * year when it is not this one by the panel's clock.
+ */
+function dayLabel(year: number, month: number, day: number) {
+  const thisYear = year === clockOf(Date.now()).year
+  return new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long', year: thisYear ? undefined : 'numeric', timeZone: 'UTC' }).format(
+    Date.UTC(year, month - 1, day),
+  )
+}
+
+/** The lines under their days, a day as long as its lines run; a line without a date stays with the one above it. */
+const days = computed(() => {
+  const out: Day[] = []
+  for (const raw of lines.value) {
     const m = LINE.exec(raw)
-    if (!m) return { raw }
-    const [, time, lvl, rest] = m as unknown as [string, string, string, string]
-    const xray = rest.startsWith('XRAY:')
-    return { time, lvl, tone: tones[lvl] ?? 'plain', src: xray ? 'XRAY:' : 'PANEL:', msg: xray ? rest.slice(5).trimStart() : rest }
-  }),
-)
+    let row: Row = { raw }
+    if (m) {
+      const [, y, mo, d, time, lvl, rest] = m as unknown as [string, string, string, string, string, string, string]
+      const date = `${y}/${mo}/${d}`
+      if (date !== out.at(-1)?.date) out.push({ date, label: dayLabel(Number(y), Number(mo), Number(d)), rows: [] })
+      const xray = rest.startsWith('XRAY:')
+      row = { time, lvl, tone: tones[lvl] ?? 'plain', src: xray ? 'XRAY:' : 'PANEL:', msg: xray ? rest.slice(5).trimStart() : rest }
+    }
+    if (!out.length) out.push({ date: '', label: '', rows: [] })
+    out.at(-1)!.rows.push(row)
+  }
+  return out
+})
 
 let request = 0
 /** quiet: the five-second refresh, which keeps the lines in view on screen and says nothing of a failure. */
@@ -117,23 +154,27 @@ const skeleton = [62, 48, 71, 55, 38, 66, 52, 44, 69, 58, 41, 63]
         <div ref="scroller" class="log-scroll" tabindex="0" :aria-busy="loading || undefined">
           <div v-if="loading" class="x-skeleton log-skeleton" aria-hidden="true">
             <div v-for="w in skeleton" :key="w" class="log-skeleton__row">
-              <span class="x-skeleton__bar" style="width: 30%; max-width: 132px" />
+              <span class="x-skeleton__bar" style="width: 20%; max-width: 60px" />
               <span class="x-skeleton__bar" :style="{ width: `${w}%` }" />
             </div>
           </div>
           <XEmpty
-            v-else-if="!rows.length"
+            v-else-if="!lines.length"
             :title="failed ? t('dashboard.logFailed', { error: failed }) : t('dashboard.logEmpty')"
             :hint="failed ? undefined : t('dashboard.logEmptyHint')"
           />
           <template v-else>
-            <div v-for="(row, i) in rows" :key="i" class="log-line">
-              <!-- One line, so copied text keeps the spaces between the fields. -->
-              <template v-if="row.time">
-                <span class="log-time">{{ row.time }}</span> <span :class="['log-lvl', `log-tone--${row.tone}`]">{{ row.lvl }}</span> <span class="log-sep">-</span> <span class="log-src">{{ row.src }}</span> <span class="log-msg">{{ row.msg }}</span>
-              </template>
-              <span v-else class="log-msg">{{ row.raw }}</span>
-            </div>
+            <template v-for="(day, d) in days" :key="d">
+              <!-- The day is text too: a copied stretch of the log keeps it above its lines. -->
+              <div v-if="day.label" class="log-day x-caps">{{ day.label }}</div>
+              <div v-for="(row, i) in day.rows" :key="i" class="log-line">
+                <!-- One line, so copied text keeps the spaces between the fields. -->
+                <template v-if="row.time">
+                  <span class="log-time">{{ row.time }}</span> <span :class="['log-lvl', `log-tone--${row.tone}`]">{{ row.lvl }}</span> <span class="log-src">{{ row.src }}</span> <span class="log-msg">{{ row.msg }}</span>
+                </template>
+                <span v-else class="log-msg">{{ row.raw }}</span>
+              </div>
+            </template>
           </template>
         </div>
       </div>
@@ -196,13 +237,51 @@ const skeleton = [62, 48, 71, 55, 38, 66, 52, 44, 69, 58, 41, 63]
   font: 400 var(--fs-12) / var(--lh-code) var(--font-mono);
 }
 
+/*
+ * A line runs on under its message with the time standing out at the left:
+ * a hanging indent of the time's box and the space after it. The box is room
+ * for six digits and two colons, as the text font has its digits of one width
+ * but narrower colons. The space stays a space between the two, as copied
+ * text keeps only such a one, and is taken as .3em: a font's own differs by
+ * well under a pixel. Long words, such as paths, break anywhere rather than
+ * run past the box.
+ */
 .log-line {
-  white-space: nowrap;
+  --log-time-w: calc(6ch + .6em);
+  --log-indent: calc(var(--log-time-w) + .3em);
+  margin-bottom: 2px;
+  padding-left: var(--log-indent);
+  text-indent: calc(-1 * var(--log-indent));
+  overflow-wrap: anywhere;
+}
+
+.log-line > .log-time {
+  display: inline-block;
+  width: var(--log-time-w);
+  text-indent: 0;
+}
+
+/* The day over its lines, with a rule to the right edge. */
+.log-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+
+.log-day:first-child {
+  margin-top: 2px;
+}
+
+.log-day::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--div);
 }
 
 .log-time { color: var(--upload); }
 .log-lvl { font-weight: 500; color: var(--tone); }
-.log-sep { color: var(--faint); }
 .log-src { font-weight: 600; color: var(--fg2); }
 .log-msg { color: var(--mut); }
 
