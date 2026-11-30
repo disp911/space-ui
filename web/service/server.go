@@ -744,13 +744,12 @@ func (s *ServerService) InstallXray(zipFileName string) error {
 	if err := s.StopXrayService(); err != nil {
 		logger.Warning("failed to stop xray before update:", err)
 	}
+	// The archive holds xray, or xray.exe for Windows; it goes where Xray starts from.
+	inZip := "xray"
 	if runtime.GOOS == "windows" {
-		targetBinary := filepath.Join("bin", "xray-windows-amd64.exe")
-		err = copyZipFile("xray.exe", targetBinary)
-	} else {
-		err = copyZipFile("xray", xray.GetBinaryPath())
+		inZip = "xray.exe"
 	}
-	if err != nil {
+	if err = copyZipFile(inZip, xray.GetBinaryPath()); err != nil {
 		// Back on with whatever binary is there, rather than left stopped.
 		s.xrayService.RestartXray(true)
 		return err

@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/disp911/space-ui/v3/config"
+	"github.com/disp911/space-ui/v3/logger"
+	"github.com/disp911/space-ui/v3/util/sys"
 )
 
 // stopTimeout is how long Stop waits for a graceful exit before killing.
@@ -83,8 +85,9 @@ type process struct {
 
 // startProcess launches binary with the config at configPath.
 func startProcess(binary, configPath, workDir string, onLine func(string)) (*process, error) {
-	// The process runs inside workDir, so relative paths (the bin folder is
-	// "bin" by default) would otherwise resolve against the wrong directory.
+	// The process runs inside workDir, so relative paths (a bin folder set
+	// relative in SPACE_UI_BIN_FOLDER) would otherwise resolve against the
+	// wrong directory.
 	var err error
 	if binary, err = filepath.Abs(binary); err != nil {
 		return nil, err
@@ -112,6 +115,9 @@ func startProcess(binary, configPath, workDir string, onLine func(string)) (*pro
 	cmd.Stderr = logs
 	if err := cmd.Start(); err != nil {
 		return nil, err
+	}
+	if err := sys.BindToPanel(cmd.Process); err != nil {
+		logger.Warning("telemt may outlive the panel:", err)
 	}
 	p := &process{cmd: cmd, done: make(chan struct{}), logs: logs, startedAt: time.Now()}
 	go func() {

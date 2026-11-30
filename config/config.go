@@ -56,13 +56,14 @@ func IsDebug() bool {
 	return os.Getenv("SPACE_UI_DEBUG") == "true"
 }
 
-// GetBinFolderPath returns the path to the binary folder, defaulting to "bin" if not set via SPACE_UI_BIN_FOLDER.
+// GetBinFolderPath returns the folder of Xray, telemt and the geo files:
+// SPACE_UI_BIN_FOLDER, or "bin" beside the panel, wherever it was started
+// from (a scheduled task or a service starts in another folder).
 func GetBinFolderPath() string {
-	binFolderPath := os.Getenv("SPACE_UI_BIN_FOLDER")
-	if binFolderPath == "" {
-		binFolderPath = "bin"
+	if binFolderPath := os.Getenv("SPACE_UI_BIN_FOLDER"); binFolderPath != "" {
+		return binFolderPath
 	}
-	return binFolderPath
+	return filepath.Join(getBaseDir(), "bin")
 }
 
 func getBaseDir() string {
@@ -131,7 +132,7 @@ func GetLogFolder() string {
 		return logFolderPath
 	}
 	if runtime.GOOS == "windows" {
-		return filepath.Join(".", "log")
+		return filepath.Join(getBaseDir(), "log")
 	}
 	return "/var/log/space-ui"
 }

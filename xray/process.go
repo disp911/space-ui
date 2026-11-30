@@ -17,6 +17,7 @@ import (
 	"github.com/disp911/space-ui/v3/config"
 	"github.com/disp911/space-ui/v3/logger"
 	"github.com/disp911/space-ui/v3/util/common"
+	"github.com/disp911/space-ui/v3/util/sys"
 )
 
 // GetBinaryName returns the Xray binary filename for the current OS and architecture.
@@ -314,8 +315,15 @@ func (p *process) Start() (err error) {
 	cmd.Stdout = p.logWriter
 	cmd.Stderr = p.logWriter
 
+	if err = cmd.Start(); err != nil {
+		return err
+	}
+	if err := sys.BindToPanel(cmd.Process); err != nil {
+		logger.Warning("Xray may outlive the panel:", err)
+	}
+
 	go func() {
-		err := cmd.Run()
+		err := cmd.Wait()
 		if err != nil {
 			// On Windows, killing the process results in "exit status 1" which isn't an error for us
 			if runtime.GOOS == "windows" {
