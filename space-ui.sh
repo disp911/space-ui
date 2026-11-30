@@ -608,16 +608,19 @@ firewall_notice() {
         blocked+=("$port")
     done < <(panel_ports)
     [[ ${#blocked[@]} -eq 0 ]] && return
-    local cmd
+    local cmd off
     if [[ "$firewall" == "ufw" ]]; then
         cmd=$(printf 'ufw allow %s/tcp && ' "${blocked[@]}")
         cmd=${cmd% && }
+        off="ufw disable"
     else
         cmd="firewall-cmd --permanent$(printf ' --add-port=%s/tcp' "${blocked[@]}") && firewall-cmd --reload"
+        off="systemctl disable --now firewalld"
     fi
     echo -e "${yellow}${firewall} blocks TCP ports the panel needs: ${blocked[*]}. Open them with:${plain}"
     echo -e "  ${cmd}"
-    echo -e "${yellow}Inbounds on other ports need their ports open too.${plain}"
+    echo -e "${yellow}Inbounds on other ports need their ports open too. Or turn the firewall off:${plain}"
+    echo -e "  ${off}"
 }
 
 # firewall_enable turns ufw on only once SSH and the panel stay reachable:
