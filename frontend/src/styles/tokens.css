@@ -199,6 +199,8 @@
   --acc-soft: #122A45;
   --acc-line: rgba(10, 132, 255, .6);
   --acc-ring: rgba(10, 132, 255, .2);
+  /* Selected text: plain to see under any text colour. */
+  --sel: rgba(10, 132, 255, .4);
   --acc-glow: rgba(10, 132, 255, .35);
   --acc-hover: #2B95FF;
   --acc-press: #0A74E0;
@@ -314,6 +316,7 @@
   --acc-soft: #E5F1FF;
   --acc-line: rgba(0, 122, 255, .5);
   --acc-ring: rgba(0, 122, 255, .15);
+  --sel: rgba(0, 122, 255, .25);
   --acc-glow: rgba(0, 122, 255, .22);
   --acc-hover: #2A8CFF;
   --acc-press: #0062CC;

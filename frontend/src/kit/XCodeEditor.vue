@@ -215,7 +215,8 @@ const reason = computed(() => (issue.value ? reasons.value[issue.value.kind] : '
   border: 1px solid var(--field-line);
   border-radius: var(--nest-r);
   /* Looks as the config window's text: the page's ground, a line after the numbers. */
-  background: var(--bg);
+  --editor-bg: var(--bg);
+  background: var(--editor-bg);
   transition: border-color var(--t-fast);
 }
 
@@ -252,7 +253,12 @@ const reason = computed(() => (issue.value ? reasons.value[issue.value.kind] : '
 .x-code-editor__host :deep(.cm-editor > .cm-scroller > .cm-selectionLayer .cm-selectionBackground),
 .x-code-editor__host :deep(.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground) {
   /* The same as every other selection in the panel. */
-  background: var(--acc-ring);
+  background: var(--sel);
+}
+
+/* iOS draws the selection itself, as the rest of the panel's; CodeMirror adds handles at its ends. */
+.x-code-editor__host :deep(.cm-selectionHandle) {
+  background-color: var(--acc);
 }
 
 /* The pair of brackets around the caret: bold and as bright as the text, with no fill (CodeMirror's own rule paints one when focused). */
@@ -270,7 +276,8 @@ const reason = computed(() => (issue.value ? reasons.value[issue.value.kind] : '
 .x-code-editor__host :deep(.cm-gutters) {
   border: 0;
   border-right: 1px solid var(--div);
-  background: transparent;
+  /* The editor's ground: text scrolled sideways goes under the numbers, not through them. */
+  background: var(--editor-bg);
   color: var(--faint);
 }
 
