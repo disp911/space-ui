@@ -65,6 +65,8 @@ async function submit() {
     return
   }
   phase.value = 'success'
+  // A phone's keyboard closes now, on this page: closing on the next one would leave it scrolled.
+  ;(document.activeElement as HTMLElement | null)?.blur()
   const next = typeof route.query.next === 'string' && route.query.next.startsWith('/') ? route.query.next : '/'
   setTimeout(() => router.replace(next), 600)
 }
