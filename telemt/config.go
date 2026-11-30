@@ -461,9 +461,11 @@ func BuildConfig(s Settings, users []User) ([]byte, error) {
 		}
 		cfg.Web = &fileWeb{
 			Enabled: true,
-			// iOS only speaks https; Desktop tries a WebSocket first.
+			// iOS only speaks https. Desktop tries a WebSocket per stream
+			// first, so one slow download or a dropped socket holds up no
+			// other stream, then one WebSocket for all of them.
 			Carrier:  "https",
-			Carriers: []string{"websocket"},
+			Carriers: []string{"websocket-lanes", "websocket"},
 			Limits:   fileWebLimits{MaxProfiles: w.MaxProfiles},
 			Vhosts: []fileWebVhost{{
 				Host:       w.Host,

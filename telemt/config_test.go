@@ -267,7 +267,7 @@ func TestBuildConfigRendersWebProxy(t *testing.T) {
 	for path, want := range map[string]any{
 		"web/enabled":             true,
 		"web/carrier":             "https",
-		"web/carriers":            []any{"websocket"},
+		"web/carriers":            []any{"websocket-lanes", "websocket"},
 		"web/limits/max_profiles": int64(32),
 	} {
 		if g := lookup(got, path); !equalValue(g, want) {
