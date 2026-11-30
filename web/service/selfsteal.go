@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/google/uuid"
@@ -56,6 +58,9 @@ func (s *SiteService) SwitchMode(mode string) (*model.Inbound, error) {
 		}
 		if p, _ := s.settingService.GetBasePath(); p == "/" {
 			return nil, common.NewError("the panel needs a secret path to share port 443 with the website")
+		}
+		if err := socketFits(config.GetSiteSocket()); err != nil {
+			return nil, err
 		}
 	}
 
@@ -436,6 +441,35 @@ func siteTarget(ib *model.Inbound) bool {
 		target = stream.Reality.Dest
 	}
 	return target == config.GetSiteSocket()
+}
+
+// socketFits refuses a website socket whose path a unix socket address
+// cannot hold: fewer than 108 bytes on Linux and Windows, 104 on macOS. On
+// Windows the socket is beside the panel, so a panel deep in folders gets
+// one too long; REALITY would then pass visitors to a socket that never
+// opens.
+func socketFits(sock string) error {
+	if limit := len(syscall.RawSockaddrUnix{}.Path); len(sock) >= limit {
+		return common.NewErrorf("the website's socket %s is %d bytes long, a socket takes fewer than %d: move the panel to a folder with a shorter path, or set SPACE_UI_SITE_SOCKET", sock, len(sock), limit)
+	}
+	return nil
+}
+
+// typeSocketTarget names a REALITY target that is a file, such as the
+// website's socket, a unix socket for Xray. Xray tells a socket from a
+// host:port only by a leading / or @, so on Windows a path such as
+// C:\space-ui\site.sock would be dialed as host C. A type set already stays.
+func typeSocketTarget(reality map[string]any) {
+	if t, _ := reality["type"].(string); t != "" {
+		return
+	}
+	target, _ := reality["target"].(string)
+	if target == "" {
+		target, _ = reality["dest"].(string)
+	}
+	if filepath.IsAbs(target) {
+		reality["type"] = "unix"
+	}
 }
 
 // guardPanelPort refuses an inbound that would take the port the panel

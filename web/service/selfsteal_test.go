@@ -2,9 +2,11 @@ package service
 
 import (
 	"encoding/json"
+	"net"
 	"net/url"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/op/go-logging"
@@ -254,5 +256,93 @@ func TestNewSiteInboundOffersFirefox(t *testing.T) {
 	}
 	if fp := stream.RealitySettings.Settings.Fingerprint; fp != "firefox" {
 		t.Fatalf("fingerprint %q, want firefox", fp)
+	}
+}
+
+// Xray dials the website's socket as a socket wherever the panel runs. Xray
+// tells one by a leading / alone, so on Windows, where the path starts with
+// a drive, it is named one; a host:port target is left to Xray.
+func TestXrayDialsTheWebsiteSocketAsOne(t *testing.T) {
+	t.Setenv("SPACE_UI_LOG_FOLDER", t.TempDir())
+	logger.InitLogger(logging.CRITICAL)
+	t.Cleanup(logger.CloseLogger)
+	for target, want := range map[string]string{
+		// C:\...\site.sock on Windows, /tmp/.../site.sock elsewhere.
+		filepath.Join(t.TempDir(), "site.sock"): "unix",
+		"www.example.org:443":                   "tcp",
+	} {
+		ib, client, err := newSiteInbound("docs.example.com", target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := xrayInbound(ib, map[string]bool{client.Email: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var stream conf.StreamConfig
+		if err := json.Unmarshal([]byte(got.StreamSettings), &stream); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := stream.Build(); err != nil {
+			t.Fatalf("Xray refuses the stream settings: %v", err)
+		}
+		if r := stream.REALITYSettings; r.Type != want {
+			t.Errorf("target %s dialed as %q, want %q", target, r.Type, want)
+		}
+		// Only Xray gets the type: the inbound keeps its own settings.
+		var stored struct {
+			Reality map[string]any `json:"realitySettings"`
+		}
+		if err := json.Unmarshal([]byte(ib.StreamSettings), &stored); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := stored.Reality["type"]; ok {
+			t.Error("the stored inbound got the target's type")
+		}
+	}
+}
+
+// The check lets through just the paths the system takes for a socket.
+func TestSocketFitsWhatTheSystemTakes(t *testing.T) {
+	if err := socketFits("/run/space-ui/site.sock"); err != nil {
+		t.Fatal(err)
+	}
+	limit := len(syscall.RawSockaddrUnix{}.Path)
+	dir := t.TempDir()
+	if len(dir)+3 > limit {
+		t.Skipf("the temporary folder %s leaves no room under %d bytes", dir, limit)
+	}
+	path := func(n int) string { return filepath.Join(dir, strings.Repeat("s", n-len(dir)-1)) }
+
+	fits := path(limit - 1)
+	if err := socketFits(fits); err != nil {
+		t.Fatalf("%d bytes refused: %v", len(fits), err)
+	}
+	ln, err := net.Listen("unix", fits)
+	if err != nil {
+		t.Fatalf("the system refuses %d bytes the check lets through: %v", len(fits), err)
+	}
+	ln.Close()
+
+	long := path(limit)
+	if err := socketFits(long); err == nil {
+		t.Fatalf("%d bytes let through", len(long))
+	}
+	if ln, err := net.Listen("unix", long); err == nil {
+		ln.Close()
+		t.Fatalf("the system takes %d bytes the check refuses", len(long))
+	}
+}
+
+// REALITY is not switched on with a socket that could never open.
+func TestSwitchModeRefusesASocketTooLong(t *testing.T) {
+	siteTestDB(t)
+	long := filepath.Join(t.TempDir(), strings.Repeat("s", len(syscall.RawSockaddrUnix{}.Path)), "site.sock")
+	t.Setenv("SPACE_UI_SITE_SOCKET", long)
+	if _, err := (&SiteService{}).SwitchMode(SiteReality); err == nil || !strings.Contains(err.Error(), "socket") {
+		t.Fatalf("REALITY switched on with a socket path of %d bytes: %v", len(long), err)
+	}
+	if mode, _ := (&SettingService{}).GetSiteMode(); mode == SiteReality {
+		t.Fatal("the mode changed")
 	}
 }

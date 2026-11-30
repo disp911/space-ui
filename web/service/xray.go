@@ -180,6 +180,7 @@ func xrayInbound(inbound *model.Inbound, enabled map[string]bool) (*model.Inboun
 			delete(tlsSettings, "settings")
 		} else if realitySettings, ok := stream["realitySettings"].(map[string]any); ok {
 			delete(realitySettings, "settings")
+			typeSocketTarget(realitySettings)
 		}
 		delete(stream, "externalProxy")
 		trustSiteForwardedFor(inbound.Listen, stream)

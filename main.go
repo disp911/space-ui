@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	// The time zones the panel's schedule can keep to, on any system,
 	// Windows included, where the system has none Go can read.
@@ -290,7 +291,12 @@ func updateSite(mode, domain string) error {
 		if ib != nil {
 			printSiteInbound(&siteService, ib)
 		}
-		fmt.Println("Restart the panel to apply the mode: space-ui restart")
+		// The space-ui menu is Linux's; on Windows the panel is its own window.
+		if runtime.GOOS == "windows" {
+			fmt.Println("Restart the panel to apply the mode: close space-ui.exe and start it again")
+		} else {
+			fmt.Println("Restart the panel to apply the mode: space-ui restart")
+		}
 	}
 	mode, _ = settingService.GetSiteMode()
 	if mode == service.SitePort {
