@@ -202,10 +202,13 @@ function onKeydown(e: KeyboardEvent) {
           <span v-if="columns" class="x-select__glyph">{{ o.glyph ?? o.label }}</span>
           <template v-else>
             <XIcon name="check" :size="16" :stroke="1.8" :class="['x-popup-check', { 'is-on': o.value === model }]" />
-            <span v-if="parts(o.label)" class="x-select__label">{{ parts(o.label)![0] }}<mark class="x-select__match">{{ parts(o.label)![1] }}</mark>{{ parts(o.label)![2] }}</span>
-            <span v-else class="x-select__label">{{ o.label }}</span>
+            <!-- The label and its note stand in one column, the note under the label's first letter. -->
+            <span class="x-select__text">
+              <span v-if="parts(o.label)" class="x-select__label">{{ parts(o.label)![0] }}<mark class="x-select__match">{{ parts(o.label)![1] }}</mark>{{ parts(o.label)![2] }}</span>
+              <span v-else class="x-select__label">{{ o.label }}</span>
+              <span v-if="o.note" class="x-select__note">{{ o.note }}</span>
+            </span>
             <XIcon v-if="o.disabled && o.note" name="lock" :size="12" :stroke="1.5" />
-            <span v-if="o.note" class="x-select__note">{{ o.note }}</span>
           </template>
         </li>
       </ul>
@@ -277,25 +280,28 @@ function onKeydown(e: KeyboardEvent) {
   font-weight: 600;
 }
 
-.x-select__label {
+.x-select__text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  row-gap: 2px;
   min-width: 0;
+}
+
+.x-select__label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* An option with a line under it: the label and its mark on top, the note below. */
+/* An option with a line under it: the label on top, the note below it, the mark beside both. */
 .x-select__option--noted {
   flex: none;
-  flex-wrap: wrap;
-  row-gap: 2px;
   padding-top: 6px;
   padding-bottom: 6px;
 }
 
 .x-select__note {
-  flex: 1 0 100%;
   color: var(--mut);
   font: 400 var(--fs-12) / 1.35 var(--font-sans);
   text-wrap: pretty;
