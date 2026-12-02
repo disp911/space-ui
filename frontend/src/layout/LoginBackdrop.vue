@@ -1,37 +1,28 @@
 <script setup lang="ts">
-// Decorative background of the login screen: a glow and three drifting waves, laid in the page under its content.
-const waves = [
-  'M0 196 C 240 138 480 254 720 196 C 960 138 1200 254 1440 196 C 1680 138 1920 254 2160 196 C 2400 138 2640 254 2880 196 L2880 340 L0 340 Z',
-  'M0 232 C 120 190 360 274 480 232 C 600 190 840 274 960 232 C 1080 190 1320 274 1440 232 C 1560 190 1800 274 1920 232 C 2040 190 2280 274 2400 232 C 2520 190 2760 274 2880 232 L2880 340 L0 340 Z',
-  'M0 268 C 90 242 270 294 360 268 C 450 242 630 294 720 268 C 810 242 990 294 1080 268 C 1170 242 1350 294 1440 268 C 1530 242 1710 294 1800 268 C 1890 242 2070 294 2160 268 C 2250 242 2430 294 2520 268 C 2610 242 2790 294 2880 268 L2880 340 L0 340 Z',
-]
+// Decorative background of the login screen: soft glows in shades of blue that slowly drift along the bottom of the page, under its content.
+const glows = [1, 2, 3, 4]
 </script>
 
 <template>
   <div class="backdrop" aria-hidden="true">
-    <div class="backdrop__waves">
-      <div v-for="(d, i) in waves" :key="i" :class="['backdrop__wave', `backdrop__wave--${i + 1}`]">
-        <svg viewBox="0 0 2880 340" preserveAspectRatio="none"><path :d="d" /></svg>
-      </div>
+    <div class="backdrop__glows">
+      <div v-for="i in glows" :key="i" :class="['backdrop__glow', `backdrop__glow--${i}`]" />
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Colours of the mockup; only this screen uses them. */
+/* Colours of this screen only: the accent blue with lighter and deeper shades of it. */
 .backdrop {
-  --glow: rgba(10, 132, 255, .2);
-  --wave-1: #0A84FF;
-  --wave-2: #64B0FF;
-  --wave-3: #0B2645;
-  --wave-1-opacity: .3;
-  --wave-2-opacity: .2;
-  --wave-3-opacity: .42;
+  --glow-1: var(--acc);
+  --glow-2: #5AC8FA;
+  --glow-3: #3D5AFE;
+  --glow-4: #7FD3FF;
+  --glow-opacity: .85;
   /*
    * Part of the page, not fixed to the screen: iOS Safari draws nothing fixed
-   * under its floating bottom bar, so fixed waves stopped short of the screen's
-   * edge. As tall as the screen with its bars hidden (100lvh), the waves reach
-   * the bottom edge and show through the bar.
+   * under its floating bottom bar. As tall as the screen with its bars hidden
+   * (100lvh), the glow reaches the bottom edge and shows through the bar.
    */
   position: absolute;
   top: 0;
@@ -41,83 +32,106 @@ const waves = [
   height: max(100%, 100lvh);
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 118%, var(--glow) 0%, transparent 62%);
 }
 
 :root[data-theme='light'] .backdrop {
-  --glow: rgba(0, 122, 255, .14);
-  --wave-3: #007AFF;
-  --wave-1-opacity: .34;
-  --wave-2-opacity: .22;
-  --wave-3-opacity: .3;
+  --glow-opacity: .4;
 }
 
-.backdrop__waves {
+/* The glows gather along the bottom edge and fade upwards, so the top of the page stays dark. */
+.backdrop__glows {
   position: absolute;
-  right: 0;
+  right: -15%;
+  bottom: -42%;
+  left: -15%;
+  height: 70%;
+  opacity: var(--glow-opacity);
+}
+
+/*
+ * Each glow: a disc of one shade that fades out smoothly to its edge, soft
+ * enough to need no blur, and drifts on its own loop by transform alone, so
+ * the browser moves finished layers instead of redrawing them.
+ */
+.backdrop__glow {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--c) 78%, transparent) 0%,
+    color-mix(in srgb, var(--c) 62%, transparent) 18%,
+    color-mix(in srgb, var(--c) 40%, transparent) 40%,
+    color-mix(in srgb, var(--c) 20%, transparent) 62%,
+    color-mix(in srgb, var(--c) 7%, transparent) 82%,
+    transparent 100%
+  );
+  animation: backdrop-drift ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.backdrop__glow--1 {
+  --c: var(--glow-1);
   bottom: 0;
-  left: 0;
-  height: 440px;
-  overflow: hidden;
+  left: 4%;
+  width: 60%;
+  aspect-ratio: 1;
+  animation-duration: 19s;
 }
 
-.backdrop__wave {
-  position: absolute;
-  left: 0;
-  width: 200%;
-  height: 100%;
-  animation: backdrop-drift linear infinite;
+.backdrop__glow--2 {
+  --c: var(--glow-2);
+  right: 6%;
+  bottom: 4%;
+  width: 56%;
+  aspect-ratio: 1;
+  animation-duration: 23s;
+  animation-delay: -7s;
 }
 
-.backdrop__wave svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.backdrop__glow--3 {
+  --c: var(--glow-3);
+  bottom: -10%;
+  left: 30%;
+  width: 50%;
+  aspect-ratio: 1;
+  animation-duration: 27s;
+  animation-delay: -13s;
 }
 
-.backdrop__wave--1 {
-  bottom: -6px;
-  opacity: var(--wave-1-opacity);
-  fill: var(--wave-1);
-  animation-duration: 26s;
-}
-
-.backdrop__wave--2 {
-  bottom: -14px;
-  opacity: var(--wave-2-opacity);
-  fill: var(--wave-2);
+.backdrop__glow--4 {
+  --c: var(--glow-4);
+  bottom: 22%;
+  left: 38%;
+  width: 32%;
+  aspect-ratio: 1;
+  opacity: .7;
   animation-duration: 17s;
-  animation-direction: reverse;
-}
-
-.backdrop__wave--3 {
-  bottom: -20px;
-  opacity: var(--wave-3-opacity);
-  fill: var(--wave-3);
-  animation-duration: 11s;
+  animation-delay: -4s;
 }
 
 @keyframes backdrop-drift {
-  from {
-    transform: translate3d(0, 0, 0);
+  0% {
+    transform: translate3d(-6%, 4%, 0) scale(1);
   }
-  to {
-    transform: translate3d(-50%, 0, 0);
+  50% {
+    transform: translate3d(5%, -5%, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(8%, 3%, 0) scale(.94);
   }
 }
 
 @media (max-width: 767px) {
-  .backdrop {
-    background: radial-gradient(130% 80% at 50% 116%, var(--glow) 0%, transparent 64%);
-  }
-
-  .backdrop__waves {
-    height: 330px;
+  .backdrop__glows {
+    right: -60%;
+    bottom: -14%;
+    left: -60%;
+    height: 52%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop__wave {
+  .backdrop__glow {
     animation: none;
   }
 }
