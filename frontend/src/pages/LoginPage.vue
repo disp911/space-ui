@@ -7,7 +7,7 @@ import { formatMilliseconds } from '../i18n/format'
 import { XButton, XInput, XNotice, XStatusDot } from '../kit'
 import AppLogo from '../layout/AppLogo.vue'
 import LanguageMenu from '../layout/LanguageMenu.vue'
-import LoginBackdrop from '../layout/LoginBackdrop.vue'
+import GlowBackdrop from '../layout/GlowBackdrop.vue'
 import ThemeToggle from '../layout/ThemeToggle.vue'
 import { useSession } from '../stores/session'
 
@@ -103,7 +103,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <template>
   <div class="login">
-    <LoginBackdrop />
+    <GlowBackdrop />
 
     <header class="login__top">
       <AppLogo large />

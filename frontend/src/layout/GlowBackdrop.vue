@@ -1,10 +1,15 @@
 <script setup lang="ts">
-// Decorative background of the login screen: soft glows in shades of blue that slowly drift along the bottom of the page, under its content.
+/**
+ * Decorative background: soft glows in shades of blue along the bottom of the
+ * page, under its content. The login screen has them bright and slowly
+ * drifting; still, the working pages have them half as bright and standing.
+ */
 const glows = [1, 2, 3, 4]
+defineProps<{ still?: boolean }>()
 </script>
 
 <template>
-  <div class="backdrop" aria-hidden="true">
+  <div :class="['backdrop', { 'backdrop--still': still }]" aria-hidden="true">
     <div class="backdrop__glows">
       <div v-for="i in glows" :key="i" :class="['backdrop__glow', `backdrop__glow--${i}`]" />
     </div>
@@ -12,7 +17,7 @@ const glows = [1, 2, 3, 4]
 </template>
 
 <style scoped>
-/* Colours of this screen only: the accent blue with lighter and deeper shades of it. */
+/* Colours of this background only: the accent blue with lighter and deeper shades of it. */
 .backdrop {
   --glow-1: var(--acc);
   --glow-2: #5AC8FA;
@@ -36,6 +41,33 @@ const glows = [1, 2, 3, 4]
 
 :root[data-theme='light'] .backdrop {
   --glow-opacity: .4;
+}
+
+/* Under the working pages: half as bright and standing still. */
+.backdrop--still {
+  --glow-opacity: .42;
+  z-index: -1;
+}
+
+:root[data-theme='light'] .backdrop--still {
+  --glow-opacity: .2;
+}
+
+.backdrop--still .backdrop__glow {
+  animation: none;
+}
+
+/*
+ * On desktop the working pages run longer than the screen, so their glow is
+ * held to it. Phones keep it in the page, at its end, as the login screen
+ * does: iOS Safari draws nothing fixed under its floating bottom bar.
+ */
+@media (min-width: 768px) {
+  .backdrop--still {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
 }
 
 /* The glows gather along the bottom edge and fade upwards, so the top of the page stays dark. */

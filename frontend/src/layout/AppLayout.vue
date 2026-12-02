@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { XButton } from '../kit'
 import AppLogo from './AppLogo.vue'
 import AppNav from './AppNav.vue'
+import GlowBackdrop from './GlowBackdrop.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -30,6 +31,8 @@ watch(() => route.fullPath, () => (drawerOpen.value = false))
 
 <template>
   <div class="layout">
+    <!-- The quiet glow of the working pages, under all of them. -->
+    <GlowBackdrop still />
     <aside class="sidebar">
       <AppLogo class="sidebar__logo" />
       <AppNav />
@@ -64,6 +67,8 @@ watch(() => route.fullPath, () => (drawerOpen.value = false))
 
 <style scoped>
 .layout {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 236px minmax(0, 1fr);
   min-height: 100vh;
