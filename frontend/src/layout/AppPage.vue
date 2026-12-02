@@ -199,7 +199,7 @@ defineProps<{ title: string; fixed?: boolean; busy?: boolean }>()
     bottom: 0;
     z-index: 10;
     display: block;
-    margin: auto -14px calc(-1 * var(--content-pb));
+    margin: auto -14px -24px;
   }
 }
 </style>

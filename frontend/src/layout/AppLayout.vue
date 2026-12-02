@@ -73,9 +73,6 @@ watch(() => route.fullPath, () => (drawerOpen.value = false))
   grid-template-columns: 236px minmax(0, 1fr);
   min-height: 100vh;
   min-height: 100dvh;
-  /* The page runs under the screen's rounded corners and notch; its content stays clear of them. */
-  padding-right: env(safe-area-inset-right);
-  padding-left: env(safe-area-inset-left);
 }
 
 .sidebar {
@@ -83,7 +80,7 @@ watch(() => route.fullPath, () => (drawerOpen.value = false))
   top: 0;
   height: 100vh;
   height: 100dvh;
-  padding: 20px 14px max(16px, env(safe-area-inset-bottom));
+  padding: 20px 14px 16px;
   border-right: 1px solid var(--line);
   background: var(--side);
 }
@@ -138,7 +135,7 @@ watch(() => route.fullPath, () => (drawerOpen.value = false))
     align-items: center;
     gap: 12px;
     height: var(--topbar-h);
-    padding: env(safe-area-inset-top) 16px 0;
+    padding: 0 16px;
     border-bottom: 1px solid var(--div);
     background: var(--side);
   }
@@ -179,7 +176,7 @@ watch(() => route.fullPath, () => (drawerOpen.value = false))
     position: relative;
     width: min(282px, 85vw);
     height: 100%;
-    padding: calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+    padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
     border-right: 1px solid var(--div);
     background: var(--side);
     box-shadow: var(--shadow-pop);
@@ -234,11 +231,8 @@ watch(() => route.fullPath, () => (drawerOpen.value = false))
 
   /* Down to the bottom of the screen, where a page's action bar sits. */
   .content {
-    /* Clear of the home indicator; a page's action bar takes this room back. */
-    --content-pb: max(24px, env(safe-area-inset-bottom));
-
     flex: 1;
-    padding: 12px 14px var(--content-pb);
+    padding: 12px 14px 24px;
   }
 }
 </style>

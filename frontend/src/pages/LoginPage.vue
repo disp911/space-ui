@@ -206,12 +206,7 @@ onBeforeUnmount(() => clearInterval(timer))
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  /* The page runs under the screen's edges; its content stays clear of them. */
-  padding:
-    max(32px, env(safe-area-inset-top))
-    max(40px, env(safe-area-inset-right))
-    max(32px, env(safe-area-inset-bottom))
-    max(40px, env(safe-area-inset-left));
+  padding: 32px 40px;
 }
 
 .login__top {
@@ -319,11 +314,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
 @media (max-width: 767px) {
   .login {
-    padding:
-      max(16px, env(safe-area-inset-top))
-      max(24px, env(safe-area-inset-right))
-      max(32px, env(safe-area-inset-bottom))
-      max(24px, env(safe-area-inset-left));
+    padding: 16px 24px 32px;
   }
 
   .login__tools {
