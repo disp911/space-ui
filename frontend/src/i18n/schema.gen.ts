@@ -801,6 +801,7 @@ export interface MessageSchema {
     "resetWeekly": string
     "resetMonthly": string
     "mtprotoSingle": string
+    "mtprotoNoOs": string
     "createShort": string
     "update": string
     "cloneTitle": string

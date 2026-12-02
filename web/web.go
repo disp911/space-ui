@@ -16,6 +16,7 @@ import (
 
 	"github.com/disp911/space-ui/v3/config"
 	"github.com/disp911/space-ui/v3/logger"
+	"github.com/disp911/space-ui/v3/telemt"
 	"github.com/disp911/space-ui/v3/util/common"
 	"github.com/disp911/space-ui/v3/web/controller"
 	"github.com/disp911/space-ui/v3/web/job"
@@ -173,7 +174,7 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	// The panel's frontend, served from the base path: its files, and for any
 	// other page index.html, so the app's own routes survive a reload.
 	app := spa.Handler(AppFS(), func(c *gin.Context) spa.Config {
-		return spa.Config{Base: basePath, Mount: basePath, LoggedIn: session.IsLogin(c), Version: config.GetVersion(), Zone: service.PanelZoneName()}
+		return spa.Config{Base: basePath, Mount: basePath, LoggedIn: session.IsLogin(c), Version: config.GetVersion(), Zone: service.PanelZoneName(), MTProto: telemt.IsInstalled()}
 	})
 
 	// Initialize WebSocket hub

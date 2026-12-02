@@ -24,6 +24,9 @@ type Config struct {
 	Version  string `json:"version"`
 	// Zone is the panel's time zone by its IANA name: the windows show their dates in it.
 	Zone string `json:"zone,omitempty"`
+	// MTProto tells whether this build carries telemt, which mtproto inbounds
+	// run on; the builds for other systems and architectures have none.
+	MTProto bool `json:"mtproto"`
 }
 
 // placeholder is the comment in the frontend's pages (index.html, sub.html)

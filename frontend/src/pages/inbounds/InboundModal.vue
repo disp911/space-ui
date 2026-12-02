@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../api'
+import { config } from '../../config'
 import {
   toast, XButton, XCodeEditor, XDateTime, XDivider, XField, XFieldGrid, XFieldNote, XInput, XModal, XNumber, XPlainTable, XSection, XSegmented, XSelect, XSwitch, type Option, type PlainColumn,
 } from '../../kit'
@@ -80,9 +81,11 @@ function onJson(text: string) {
 
 const editing = computed(() => !!props.inbound)
 const mtprotoTaken = computed(() => !editing.value && store.list.some((ib) => ib.protocol === 'mtproto'))
+/** Why mtproto cannot be had here: the build has no telemt for this system, or there is one already. */
+const mtprotoBlocked = computed(() => (!config.mtproto ? t('inbounds.mtprotoNoOs') : mtprotoTaken.value ? t('inbounds.mtprotoSingle') : ''))
 
 const protocolOptions = computed<Option[]>(() =>
-  protocols.map((p) => (p === 'mtproto' && mtprotoTaken.value ? { value: p, label: p, disabled: true, note: t('inbounds.mtprotoSingle') } : { value: p, label: p })),
+  protocols.map((p) => (p === 'mtproto' && mtprotoBlocked.value ? { value: p, label: p, disabled: true, note: mtprotoBlocked.value } : { value: p, label: p })),
 )
 const protocol = computed({
   get: () => f.value.protocol as string,
@@ -158,7 +161,7 @@ const plainPublic = computed<string[]>(() => {
 
 const portValid = computed(() => !!f.value.port && f.value.port >= 1 && f.value.port <= 65535)
 const valid = computed(
-  () => !(mode.value === 'json' && jsonWrong.value) && portValid.value && !(f.value.protocol === 'mtproto' && mtprotoTaken.value) && !sessionIdWrong(f.value.streamSettings?.xhttpSettings) && !customSockoptWrong(f.value.streamSettings?.sockopt) && !(f.value.protocol === 'tun' && tunWrong(f.value.settings)) && !(f.value.protocol === 'mtproto' && (f.value.settings.clients ?? []).some((c: { sourceDeny?: unknown }) => sourceDenyWrong(c.sourceDeny))),
+  () => !(mode.value === 'json' && jsonWrong.value) && portValid.value && !(f.value.protocol === 'mtproto' && mtprotoBlocked.value) && !sessionIdWrong(f.value.streamSettings?.xhttpSettings) && !customSockoptWrong(f.value.streamSettings?.sockopt) && !(f.value.protocol === 'tun' && tunWrong(f.value.settings)) && !(f.value.protocol === 'mtproto' && (f.value.settings.clients ?? []).some((c: { sourceDeny?: unknown }) => sourceDenyWrong(c.sourceDeny))),
 )
 
 async function save() {

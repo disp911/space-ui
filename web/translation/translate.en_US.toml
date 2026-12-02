@@ -890,6 +890,7 @@
 "resetWeekly" = "Weekly"
 "resetMonthly" = "Monthly"
 "mtprotoSingle" = "There can be only one mtproto inbound"
+"mtprotoNoOs" = "Not available on this OS"
 "createShort" = "Create"
 "update" = "Update"
 "cloneTitle" = "Clone"

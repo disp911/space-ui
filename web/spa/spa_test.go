@@ -46,7 +46,7 @@ func TestClientRoutesGetIndexWithConfig(t *testing.T) {
 		if rec.Code != http.StatusOK || !strings.Contains(body, `<base href="/base/v3/">`) {
 			t.Fatalf("%s: HTTP %d %q", target, rec.Code, body)
 		}
-		want := `content="{&#34;base&#34;:&#34;/base/&#34;,&#34;mount&#34;:&#34;/base/v3/&#34;,&#34;loggedIn&#34;:true,&#34;version&#34;:&#34;3.0.0&#34;}"`
+		want := `content="{&#34;base&#34;:&#34;/base/&#34;,&#34;mount&#34;:&#34;/base/v3/&#34;,&#34;loggedIn&#34;:true,&#34;version&#34;:&#34;3.0.0&#34;,&#34;mtproto&#34;:false}"`
 		if !strings.Contains(body, want) || strings.Contains(body, "<!--app-config-->") {
 			t.Fatalf("%s: config not rendered: %q", target, body)
 		}

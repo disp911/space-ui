@@ -890,6 +890,7 @@
 "resetWeekly" = "Еженедельно"
 "resetMonthly" = "Ежемесячно"
 "mtprotoSingle" = "Подключение mtproto может быть только одно"
+"mtprotoNoOs" = "Недоступно для текущей ОС"
 "createShort" = "Создать"
 "update" = "Обновить"
 "cloneTitle" = "Клонировать"
