@@ -27,7 +27,7 @@ defineProps<{ still?: boolean }>()
   /*
    * Part of the page, not fixed to the screen: iOS Safari draws nothing fixed
    * under its floating bottom bar. As tall as the screen with its bars hidden
-   * (100lvh), the glow reaches the bottom edge and shows through the bar.
+   * (100lvh), so the glow keeps to the bottom of the screen.
    */
   position: absolute;
   top: 0;
@@ -153,12 +153,34 @@ defineProps<{ still?: boolean }>()
   }
 }
 
+/*
+ * Under the bottom bar iOS Safari paints a strip of the page colour of its own,
+ * about 40px high, that the page can't reach. On phones the glow fades out
+ * into the page colour above it, along an S curve so no line shows where the
+ * fade begins or ends, and sits higher to make up for the dark bottom.
+ */
 @media (max-width: 767px) {
+  .backdrop {
+    --fade: linear-gradient(
+      to top,
+      transparent 40px,
+      rgb(0 0 0 / .02) 50px,
+      rgb(0 0 0 / .08) 70px,
+      rgb(0 0 0 / .2) 100px,
+      rgb(0 0 0 / .38) 130px,
+      rgb(0 0 0 / .58) 160px,
+      rgb(0 0 0 / .78) 190px,
+      rgb(0 0 0 / .92) 216px,
+      #000 240px
+    );
+    mask-image: var(--fade);
+  }
+
   .backdrop__glows {
     right: -60%;
-    bottom: -14%;
+    bottom: 4%;
     left: -60%;
-    height: 52%;
+    height: 70%;
   }
 }
 
