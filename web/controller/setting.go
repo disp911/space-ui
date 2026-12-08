@@ -100,14 +100,9 @@ func (a *SettingController) updateUser(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifyUserError"), errors.New(I18nWeb(c, "pages.settings.toasts.userPassMustBeNotEmpty")))
 		return
 	}
+	// Ends every session of the user, this one included: the panel asks to
+	// log in again with the new credentials.
 	err = a.userService.UpdateUser(user.Id, form.NewUsername, form.NewPassword)
-	if err == nil {
-		user.Username = form.NewUsername
-		user.Password, _ = crypto.HashPasswordAsBcrypt(form.NewPassword)
-		if saveErr := session.SetLoginUser(c, user); saveErr != nil {
-			err = saveErr
-		}
-	}
 	jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifyUser"), err)
 }
 

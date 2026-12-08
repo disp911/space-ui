@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '../api'
-import { config, serverUrl } from '../config'
+import { config } from '../config'
 
 /** Whether the browser holds a panel session. */
 export const useSession = defineStore('session', () => {
@@ -14,8 +14,9 @@ export const useSession = defineStore('session', () => {
   }
 
   async function logout() {
-    // The server clears the session cookie and answers with a redirect we do not follow.
-    await fetch(serverUrl('logout'), { credentials: 'same-origin', redirect: 'manual' }).catch(() => {})
+    // The server ends the session and drops its cookie; the login screen
+    // follows even when it cannot be reached.
+    await api.post('logout').catch(() => {})
     loggedIn.value = false
   }
 

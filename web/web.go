@@ -29,8 +29,6 @@ import (
 	"github.com/disp911/space-ui/v3/web/websocket"
 
 	"github.com/gin-contrib/gzip"
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
 	"github.com/robfig/cron/v3"
 )
@@ -126,29 +124,12 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		engine.Use(middleware.DomainValidatorMiddleware(webDomain))
 	}
 
-	secret, err := s.settingService.GetSecret()
-	if err != nil {
-		return nil, err
-	}
-
 	basePath, err := s.settingService.GetBasePath()
 	if err != nil {
 		return nil, err
 	}
 	engine.Use(gzip.Gzip(gzip.DefaultCompression))
 
-	store := cookie.NewStore(secret)
-	// Configure default session cookie options, including expiration (MaxAge)
-	sessionOptions := sessions.Options{
-		Path:     basePath,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	}
-	if sessionMaxAge, err := s.settingService.GetSessionMaxAge(); err == nil && sessionMaxAge > 0 {
-		sessionOptions.MaxAge = sessionMaxAge * 60 // minutes -> seconds
-	}
-	store.Options(sessionOptions)
-	engine.Use(sessions.Sessions("space-ui", store))
 	engine.Use(func(c *gin.Context) {
 		c.Set("base_path", basePath)
 	})

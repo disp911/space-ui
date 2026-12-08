@@ -3,6 +3,7 @@ package controller
 import (
 	"net/http"
 	"text/template"
+	"time"
 
 	"github.com/disp911/space-ui/v3/logger"
 	"github.com/disp911/space-ui/v3/web/service"
@@ -36,9 +37,8 @@ func NewIndexController(g *gin.RouterGroup) *IndexController {
 // initRouter sets up the routes for login, logout, and two-factor authentication.
 // The login page itself is the frontend's.
 func (a *IndexController) initRouter(g *gin.RouterGroup) {
-	g.GET("/logout", a.logout)
-
 	g.POST("/login", a.login)
+	g.POST("/logout", a.logout)
 	g.POST("/getTwoFactorEnable", a.getTwoFactorEnable)
 }
 
@@ -69,27 +69,31 @@ func (a *IndexController) login(c *gin.Context) {
 		return
 	}
 
-	logger.Infof("%s logged in successfully, Ip Address: %s\n", safeUser, getRemoteIp(c))
-
-	if err := session.SetLoginUser(c, user); err != nil {
-		logger.Warning("Unable to save session:", err)
+	maxAge, err := a.settingService.GetSessionMaxAge()
+	if err == nil {
+		err = session.Login(c, user, time.Duration(maxAge)*time.Minute)
+	}
+	if err != nil {
+		logger.Warning("Unable to open a session:", err)
+		pureJsonMsg(c, http.StatusOK, false, err.Error())
 		return
 	}
 
-	logger.Infof("%s logged in successfully", safeUser)
+	logger.Infof("%s logged in successfully, Ip Address: %s", safeUser, getRemoteIp(c))
 	jsonMsg(c, I18nWeb(c, "pages.login.toasts.successLogin"), nil)
 }
 
-// logout handles user logout by clearing the session and redirecting to the login page.
+// logout ends the request's session. It is a POST, so another site cannot
+// end it with a link or an image: the browser sends no Lax cookie along.
 func (a *IndexController) logout(c *gin.Context) {
-	user := session.GetLoginUser(c)
-	if user != nil {
+	if user := session.GetLoginUser(c); user != nil {
 		logger.Infof("%s logged out successfully", user.Username)
 	}
-	if err := session.ClearSession(c); err != nil {
-		logger.Warning("Unable to clear session on logout:", err)
+	err := session.Logout(c)
+	if err != nil {
+		logger.Warning("Unable to end the session:", err)
 	}
-	c.Redirect(http.StatusTemporaryRedirect, c.GetString("base_path"))
+	jsonMsg(c, "", err)
 }
 
 // getTwoFactorEnable retrieves the current status of two-factor authentication.

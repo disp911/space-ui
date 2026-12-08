@@ -147,5 +147,5 @@ Multi-stage Dockerfile:
 2. **Password Migration**: Seeder system tracks bcrypt migration - check `HistoryOfSeeders` table
 3. **Port Binding**: Subscription server uses different port from main panel
 4. **Xray Binary**: Must match OS/arch exactly - managed by installer scripts
-5. **Session Management**: Uses `gin-contrib/sessions` with cookie store
+5. **Session Management**: `web/session` keeps logins server-side: a random token in an HttpOnly cookie, its SHA-256, user and expiry in the `sessions` table; logout and new credentials end them
 6. **IP Limitation**: Implements "last IP wins" - when client exceeds LimitIP, oldest connections are automatically disconnected via Xray API to allow newest IPs

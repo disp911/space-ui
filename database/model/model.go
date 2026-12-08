@@ -51,6 +51,14 @@ type User struct {
 	Password string `json:"password"`
 }
 
+// Session is a login to the panel. The browser holds a random token; the
+// panel keeps only its SHA-256, so a copy of the database opens no session.
+type Session struct {
+	TokenHash string `gorm:"primaryKey"`
+	UserId    int    `gorm:"index;not null"`
+	Expires   int64  `gorm:"index;not null"` // Unix seconds
+}
+
 // Inbound represents an Xray inbound configuration with traffic statistics and settings.
 type Inbound struct {
 	Id                   int                  `json:"id" form:"id" gorm:"primaryKey;autoIncrement"`                                                    // Unique identifier

@@ -129,6 +129,12 @@ func (s *AllSetting) CheckValid() error {
 		return common.NewError("Sub port is not a valid port:", s.SubPort)
 	}
 
+	// The panel ends a login after this many minutes; the settings screen
+	// asks for at least an hour.
+	if s.SessionMaxAge < 60 {
+		return common.NewError("session length is under 60 minutes:", s.SessionMaxAge)
+	}
+
 	if (s.SubPort == s.WebPort) && (s.WebListen == s.SubListen) {
 		return common.NewError("Sub and Web could not use same ip:port, ", s.SubListen, ":", s.SubPort, " & ", s.WebListen, ":", s.WebPort)
 	}

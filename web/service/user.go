@@ -120,10 +120,16 @@ func (s *UserService) UpdateUser(id int, username string, password string) error
 		s.settingService.SetTwoFactorToken("")
 	}
 
-	return db.Model(model.User{}).
-		Where("id = ?", id).
-		Updates(map[string]any{"username": username, "password": hashedPassword}).
-		Error
+	return db.Transaction(func(tx *gorm.DB) error {
+		err := tx.Model(model.User{}).
+			Where("id = ?", id).
+			Updates(map[string]any{"username": username, "password": hashedPassword}).
+			Error
+		if err != nil {
+			return err
+		}
+		return endSessions(tx, id)
+	})
 }
 
 func (s *UserService) UpdateFirstUser(username string, password string) error {
@@ -150,5 +156,16 @@ func (s *UserService) UpdateFirstUser(username string, password string) error {
 	}
 	user.Username = username
 	user.Password = hashedPassword
-	return db.Save(user).Error
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(user).Error; err != nil {
+			return err
+		}
+		return endSessions(tx, user.Id)
+	})
+}
+
+// endSessions ends every login of the user: new credentials take effect on
+// every device at once.
+func endSessions(tx *gorm.DB, userId int) error {
+	return tx.Where("user_id = ?", userId).Delete(&model.Session{}).Error
 }

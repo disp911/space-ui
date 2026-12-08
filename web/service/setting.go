@@ -18,7 +18,6 @@ import (
 	"github.com/disp911/space-ui/v3/database/model"
 	"github.com/disp911/space-ui/v3/logger"
 	"github.com/disp911/space-ui/v3/util/common"
-	"github.com/disp911/space-ui/v3/util/random"
 	"github.com/disp911/space-ui/v3/util/reflect_util"
 	"github.com/disp911/space-ui/v3/web/entity"
 	"github.com/disp911/space-ui/v3/web/site"
@@ -35,7 +34,6 @@ var defaultValueMap = map[string]string{
 	"webPort":                     "2053",
 	"webCertFile":                 "",
 	"webKeyFile":                  "",
-	"secret":                      random.Seq(32),
 	"webBasePath":                 "/",
 	"sessionMaxAge":               "360",
 	"pageSize":                    "25",
@@ -350,17 +348,6 @@ func (s *SettingService) GetSessionMaxAge() (int, error) {
 
 func (s *SettingService) GetRemarkModel() (string, error) {
 	return s.getString("remarkModel")
-}
-
-func (s *SettingService) GetSecret() ([]byte, error) {
-	secret, err := s.getString("secret")
-	if secret == defaultValueMap["secret"] {
-		err := s.saveSetting("secret", secret)
-		if err != nil {
-			logger.Warning("save secret failed:", err)
-		}
-	}
-	return []byte(secret), err
 }
 
 func (s *SettingService) SetBasePath(basePath string) error {
