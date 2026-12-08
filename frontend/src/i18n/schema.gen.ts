@@ -134,6 +134,11 @@ export interface MessageSchema {
     "panelUpdated": string
     "panelUpdateRun": string
     "panelUpdating": string
+    "panelUpdateRunning": string
+    "panelUpdateFailed": string
+    "panelUpdateFailedText": string
+    "panelUpdateTimeout": string
+    "panelUpdateTimeoutText": string
     "xlogTitle": string
     "xlogSubtitle": string
     "xlogDate": string

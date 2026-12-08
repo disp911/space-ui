@@ -15,7 +15,8 @@
 #           service unit and database back and starts them again.
 #
 # The output goes to update.log in the log folder as well; update.result
-# there holds the outcome the panel shows: "ok vX.Y.Z" or "failed: why".
+# there holds the outcome the panel shows: "ok vX.Y.Z" or "failed: why";
+# after a failure the panel runs the version it ran before.
 
 red='\033[0;31m'
 green='\033[0;32m'
@@ -277,7 +278,8 @@ apply() {
         fi
         svc_start
         rm -rf "$staging"
-        result "failed: $1; v${current} runs again"
+        warn "v${current} runs again."
+        result "failed: $1"
         exit 1
     }
 

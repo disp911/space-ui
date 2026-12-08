@@ -43,9 +43,9 @@ func TestUpdateStateReadsWhatUpdateShRecorded(t *testing.T) {
 		t.Fatalf("without a result: %+v", st)
 	}
 	for line, want := range map[string]UpdateState{
-		"ok v3.0.20\n": {Result: "ok", Detail: "v3.0.20"},
-		"failed: v3.0.20 did not stay up; v3.0.19 runs again\n": {Result: "failed", Detail: "v3.0.20 did not stay up; v3.0.19 runs again"},
-		"something else\n": {},
+		"ok v3.0.20\n":                      {Result: "ok", Detail: "v3.0.20"},
+		"failed: v3.0.20 did not stay up\n": {Result: "failed", Detail: "v3.0.20 did not stay up"},
+		"something else\n":                  {},
 	} {
 		if err := os.WriteFile(filepath.Join(dir, "update.result"), []byte(line), 0o644); err != nil {
 			t.Fatal(err)
