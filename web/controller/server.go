@@ -49,6 +49,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/cpuHistory/:bucket", a.getCpuHistoryBucket)
 	g.GET("/getXrayVersion", a.getXrayVersion)
 	g.GET("/getPanelUpdateInfo", a.getPanelUpdateInfo)
+	g.GET("/updateState", a.updateState)
 	g.GET("/getConfigJson", a.getConfigJson)
 	g.GET("/getDb", a.getDb)
 	g.GET("/importResult", a.importResult)
@@ -176,6 +177,11 @@ func afterAnswer(f func()) {
 		time.Sleep(time.Second)
 		f()
 	}()
+}
+
+// updateState reports the panel's version and the outcome of the last update.
+func (a *ServerController) updateState(c *gin.Context) {
+	jsonObj(c, a.panelService.GetUpdateState(), nil)
 }
 
 // updatePanel starts a panel self-update to the latest release.

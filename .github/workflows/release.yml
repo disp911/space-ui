@@ -78,6 +78,11 @@ jobs:
       - name: Run go vet
         run: go vet ./...
 
+      # update.sh replaces the panel on servers; shellcheck comes with the
+      # Ubuntu runner.
+      - name: Check update.sh
+        run: shellcheck --severity=warning update.sh
+
       - name: Run staticcheck
         uses: dominikh/staticcheck-action@v1
         with:
@@ -177,7 +182,7 @@ jobs:
           mkdir space-ui
           cp space-ui-release space-ui/
           cp packaging/space-ui.service.debian packaging/space-ui.service.arch packaging/space-ui.service.rhel packaging/space-ui.rc space-ui/
-          cp space-ui.sh space-ui/
+          cp space-ui.sh update.sh space-ui/
           mv space-ui/space-ui-release space-ui/space-ui
           mkdir space-ui/bin
           cd space-ui/bin

@@ -1,0 +1,83 @@
+name: Test the update
+
+# Installs one release on a fresh Ubuntu runner (systemd, like a server) and
+# updates it to another the way a server does, then updates again with the
+# update.sh the new release installed. Run it after a release, before the
+# servers update.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Release installed first (v3.0.19)
+        required: true
+      to:
+        description: Release to update to (v3.0.20); it must ship update.sh
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install the first release
+        run: |
+          curl -fLsS -o /tmp/from.tar.gz "https://github.com/disp911/space-ui/releases/download/${FROM}/space-ui-linux-amd64.tar.gz"
+          sudo tar -xzf /tmp/from.tar.gz -C /usr/local
+          sudo chmod +x /usr/local/space-ui/space-ui /usr/local/space-ui/bin/xray-linux-amd64
+          sudo cp /usr/local/space-ui/space-ui.service.debian /etc/systemd/system/space-ui.service
+          sudo cp /usr/local/space-ui/space-ui.sh /usr/bin/space-ui
+          sudo mkdir -p /var/log/space-ui
+          sudo /usr/local/space-ui/space-ui setting -webBasePath testpath123 > /dev/null
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now space-ui
+          sleep 5
+          systemctl is-active space-ui
+          test "$(/usr/local/space-ui/space-ui -v)" = "${FROM#v}"
+
+      # A server runs the installed update.sh; releases before it existed
+      # run update.sh from the repository, as their menu fetches it.
+      - name: Update
+        run: |
+          script=/usr/local/space-ui/update.sh
+          [ -f "$script" ] || script=./update.sh
+          sudo bash "$script" "$TO"
+
+      - name: Check the update
+        run: |
+          set -x
+          test "$(/usr/local/space-ui/space-ui -v)" = "${TO#v}"
+          systemctl is-active space-ui
+          test "$(cat /var/log/space-ui/update.result)" = "ok ${TO}"
+          ls /etc/space-ui/backups/space-ui-v*.db
+          cmp /usr/local/space-ui/space-ui.sh /usr/bin/space-ui
+          test -f /usr/local/space-ui/update.sh
+          test -z "$(ls -d /usr/local/space-ui.new.* 2> /dev/null)"
+
+      - name: Update again with the installed update.sh
+        run: sudo bash /usr/local/space-ui/update.sh "$TO"
+
+      - name: Check again
+        run: |
+          set -x
+          test "$(/usr/local/space-ui/space-ui -v)" = "${TO#v}"
+          systemctl is-active space-ui
+          test "$(cat /var/log/space-ui/update.result)" = "ok ${TO}"
+          ls /etc/space-ui/backups/space-ui-v*.db
+          cmp /usr/local/space-ui/space-ui.sh /usr/bin/space-ui
+          test -f /usr/local/space-ui/update.sh
+          test -z "$(ls -d /usr/local/space-ui.new.* 2> /dev/null)"
+
+      - name: Show the update log
+        if: always()
+        run: |
+          sudo cat /var/log/space-ui/update.log || true
+          sudo journalctl -u space-ui --no-pager -n 50 || true

@@ -107,9 +107,13 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/disp911/space-ui/main/update.sh)
-    if [[ $? == 0 ]]; then
-        LOGI "Update is complete, Panel has automatically restarted "
+    # The update.sh of the installed release does it; see the script.
+    if bash "${space_ui_folder}/update.sh"; then
+        LOGI "Update is complete, the panel runs the new version."
+    else
+        LOGE "The update failed: $(cat "${log_folder}/update.result" 2> /dev/null). The full output is in ${log_folder}/update.log"
+    fi
+    if [[ $# == 0 ]]; then
         before_show_menu
     fi
 }

@@ -36,13 +36,9 @@ bash <(curl -Ls https://raw.githubusercontent.com/disp911/space-ui/main/install.
 Обновление сохраняет все настройки, подключения и клиентов.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/disp911/space-ui/main/update.sh)
-```
-или в меню
-
-```bash
 space-ui update
 ```
+или пунктом «Update» в меню `space-ui`, или кнопкой на главной странице панели. Обновление скачивает архив релиза, сверяет его SHA-256 с опубликованным на GitHub и перед заменой сохраняет базу в `/etc/space-ui/backups`. Если новая версия не запустилась, возвращается прежняя.
 
 ## Удаление
 

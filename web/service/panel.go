@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -60,32 +61,77 @@ func (s *PanelService) GetUpdateInfo() (*PanelUpdateInfo, error) {
 	}, nil
 }
 
-// StartUpdate starts the official updater outside of the current web request.
+// UpdateState is what the panel knows about the last update: its own
+// version, and the outcome update.sh recorded ("" while one runs or none
+// ran, "ok" or "failed") with its detail.
+type UpdateState struct {
+	Version string `json:"version"`
+	Result  string `json:"result"`
+	Detail  string `json:"detail"`
+}
+
+// updateResultFile is where update.sh records the outcome of an update.
+func updateResultFile() string {
+	return filepath.Join(config.GetLogFolder(), "update.result")
+}
+
+// GetUpdateState reads the outcome of the last update.
+func (s *PanelService) GetUpdateState() UpdateState {
+	state := UpdateState{Version: config.GetVersion()}
+	data, err := os.ReadFile(updateResultFile())
+	if err != nil {
+		return state
+	}
+	line := strings.TrimSpace(string(data))
+	if rest, ok := strings.CutPrefix(line, "ok "); ok {
+		state.Result, state.Detail = "ok", rest
+	} else if rest, ok := strings.CutPrefix(line, "failed: "); ok {
+		state.Result, state.Detail = "failed", rest
+	}
+	return state
+}
+
+// StartUpdate updates the panel to the latest release with the update.sh
+// of the installed release, outside the panel's own service, which the
+// update stops and starts.
 func (s *PanelService) StartUpdate() error {
 	if runtime.GOOS != "linux" {
 		return fmt.Errorf("panel web update is supported only on Linux installations")
 	}
-
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		return fmt.Errorf("bash is required to run the panel updater: %w", err)
 	}
-	curl, err := exec.LookPath("curl")
+	tag, err := fetchLatestPanelVersion()
 	if err != nil {
-		return fmt.Errorf("curl is required to download the panel updater: %w", err)
+		return err
 	}
-
+	if !releaseTag.MatchString(tag) {
+		return fmt.Errorf("the latest release has an unexpected tag %q", tag)
+	}
 	mainFolder, serviceFolder := resolveUpdateFolders()
-	updateScript := fmt.Sprintf("set -o pipefail; %s -fLs https://raw.githubusercontent.com/disp911/space-ui/main/update.sh | %s", shellQuote(curl), shellQuote(bash))
+	script := filepath.Join(mainFolder, "update.sh")
+	if _, err := os.Stat(script); err != nil {
+		return fmt.Errorf("the panel's updater is missing: %w", err)
+	}
+	// The outcome of an earlier update must not pass for this one's.
+	if err := os.Remove(updateResultFile()); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	env := []string{
+		"SPACE_UI_MAIN_FOLDER=" + mainFolder,
+		"SPACE_UI_SERVICE=" + serviceFolder,
+		"SPACE_UI_DB_FOLDER=" + config.GetDBFolderPath(),
+		"SPACE_UI_LOG_FOLDER=" + config.GetLogFolder(),
+	}
 
 	if systemdRun, err := exec.LookPath("systemd-run"); err == nil {
 		unitName := fmt.Sprintf("space-ui-web-update-%d", time.Now().Unix())
-		cmd := exec.Command(systemdRun,
-			"--unit", unitName,
-			"--setenv", "SPACE_UI_MAIN_FOLDER="+mainFolder,
-			"--setenv", "SPACE_UI_SERVICE="+serviceFolder,
-			bash, "-lc", updateScript,
-		)
+		args := []string{"--unit", unitName}
+		for _, e := range env {
+			args = append(args, "--setenv", e)
+		}
+		cmd := exec.Command(systemdRun, append(args, bash, script, tag)...)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			output := strings.TrimSpace(string(out))
@@ -95,16 +141,13 @@ func (s *PanelService) StartUpdate() error {
 			}
 			logger.Warning("systemd-run is unavailable, falling back to detached update process:", output)
 		} else {
-			logger.Infof("started panel update job via systemd-run unit %s", unitName)
+			logger.Infof("started the update to %s via systemd-run unit %s", tag, unitName)
 			return nil
 		}
 	}
 
-	cmd := exec.Command(bash, "-lc", updateScript)
-	cmd.Env = append(os.Environ(),
-		"SPACE_UI_MAIN_FOLDER="+mainFolder,
-		"SPACE_UI_SERVICE="+serviceFolder,
-	)
+	cmd := exec.Command(bash, script, tag)
+	cmd.Env = append(os.Environ(), env...)
 	setDetachedProcess(cmd)
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("failed to start panel update job: %w", err)
@@ -112,9 +155,12 @@ func (s *PanelService) StartUpdate() error {
 	if err := cmd.Process.Release(); err != nil {
 		logger.Warning("failed to release panel update process:", err)
 	}
-	logger.Infof("started panel update job with pid %d", cmd.Process.Pid)
+	logger.Infof("started the update to %s with pid %d", tag, cmd.Process.Pid)
 	return nil
 }
+
+// releaseTag is the form of a release tag, v3.0.19.
+var releaseTag = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
 func fetchLatestPanelVersion() (string, error) {
 	client := &http.Client{Timeout: 10 * time.Second}
@@ -200,8 +246,4 @@ func parseVersionParts(version string) ([3]int, bool) {
 // compares with config/version, which has none.
 func normalizeVersionTag(version string) string {
 	return strings.TrimPrefix(strings.TrimSpace(version), "v")
-}
-
-func shellQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
 }

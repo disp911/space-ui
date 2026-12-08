@@ -1,6 +1,10 @@
 package service
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestIsNewerVersion(t *testing.T) {
 	cases := []struct {
@@ -31,11 +35,24 @@ func TestCompareVersionStringsRejectsUnexpectedFormats(t *testing.T) {
 	}
 }
 
-func TestShellQuote(t *testing.T) {
-	if got := shellQuote("/usr/bin/curl"); got != "'/usr/bin/curl'" {
-		t.Fatalf("unexpected quote result: %s", got)
+func TestUpdateStateReadsWhatUpdateShRecorded(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("SPACE_UI_LOG_FOLDER", dir)
+	s := PanelService{}
+	if st := s.GetUpdateState(); st.Result != "" || st.Version == "" {
+		t.Fatalf("without a result: %+v", st)
 	}
-	if got := shellQuote("/tmp/a'b"); got != "'/tmp/a'\\''b'" {
-		t.Fatalf("unexpected quote result with single quote: %s", got)
+	for line, want := range map[string]UpdateState{
+		"ok v3.0.20\n": {Result: "ok", Detail: "v3.0.20"},
+		"failed: v3.0.20 did not stay up; v3.0.19 runs again\n": {Result: "failed", Detail: "v3.0.20 did not stay up; v3.0.19 runs again"},
+		"something else\n": {},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "update.result"), []byte(line), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		st := s.GetUpdateState()
+		if st.Result != want.Result || st.Detail != want.Detail {
+			t.Errorf("%q: %+v", line, st)
+		}
 	}
 }
