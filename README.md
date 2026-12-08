@@ -76,7 +76,7 @@ space-ui uninstall
 | `space-ui banlog` | Журнал блокировок Fail2ban |
 | `space-ui update` | Обновить панель до последней версии |
 | `space-ui update-all-geofiles` | Обновить geo-файлы |
-| `space-ui legacy` | Установить определённую версию |
+| `space-ui install-version` | Установить выбранную версию (от 3.0.20), в том числе откатиться: с копией базы и возвратом, если версия не поднялась |
 | `space-ui install` | Установить панель |
 | `space-ui uninstall` | Удалить панель |
 

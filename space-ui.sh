@@ -53,6 +53,7 @@ os_version=$(grep "^VERSION_ID" /etc/os-release | cut -d '=' -f2 | tr -d '"' | c
 space_ui_folder="${SPACE_UI_MAIN_FOLDER:=/usr/local/space-ui}"
 space_ui_service="${SPACE_UI_SERVICE:=/etc/systemd/system}"
 log_folder="${SPACE_UI_LOG_FOLDER:=/var/log/space-ui}"
+db_folder="${SPACE_UI_DB_FOLDER:=/etc/space-ui}"
 mkdir -p "${log_folder}"
 iplimit_log_path="${log_folder}/space-ui-ipl.log"
 iplimit_banned_log_path="${log_folder}/space-ui-ipl-banned.log"
@@ -152,52 +153,89 @@ pkg_install() {
     esac
 }
 
-# update_menu puts back the menu of the installed version, so the menu and
-# the panel always come from one release.
-update_menu() {
-    local version tmp
-    version=$(${space_ui_folder}/space-ui -v 2> /dev/null)
-    if [[ -z "$version" ]]; then
-        LOGE "The installed version is unknown."
+# install_version puts a chosen release in place the way an update does,
+# by the installed update.sh: a checked archive, a database backup, and the
+# previous version back if the chosen one does not stay up. There are no
+# migrations backwards, so going back to a release the database backup made
+# on it can come back too.
+install_version() {
+    local version current backup keep="" s
+    current=$(${space_ui_folder}/space-ui -v 2> /dev/null)
+    read -rp "Enter the panel version (like 3.0.20): " version
+    version=${version#v}
+    if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        LOGE "A version is three numbers, like 3.0.20."
         [[ $# == 0 ]] && before_show_menu
         return 1
     fi
-    confirm "This replaces the menu with the one of the installed version v${version}." "y"
-    if [[ $? != 0 ]]; then
-        LOGE "Cancelled"
+    if [[ "$(printf '%s
+' 3.0.20 "$version" | sort -V | head -n1)" != "3.0.20" ]]; then
+        LOGE "Only v3.0.20 and later install this way: earlier releases ship no update.sh."
+        [[ $# == 0 ]] && before_show_menu
+        return 1
+    fi
+    if [[ "$version" == "$current" ]]; then
+        LOGI "v${version} is installed already."
         [[ $# == 0 ]] && before_show_menu
         return 0
     fi
-    tmp=$(mktemp)
-    if ! fetch "$tmp" "https://raw.githubusercontent.com/disp911/space-ui/v${version}/space-ui.sh"; then
-        rm -f "$tmp"
-        LOGE "Failed to download the menu, please be sure that your server can access GitHub."
-        [[ $# == 0 ]] && before_show_menu
-        return 1
+
+    backup=$(ls -1t "${db_folder}"/backups/space-ui-v"${version}"-*.db 2> /dev/null | head -n1)
+    if [[ -n "$backup" ]]; then
+        echo "The database backup made on v${version}: ${backup}"
+        if confirm "Put it back after installing? Clients, settings and logins changed since then are lost; without it v${version} runs on the current database." "n"; then
+            # The update may prune it; a copy outlives that.
+            keep=$(mktemp -d)
+            for s in "" -wal -shm; do
+                [[ -f "${backup}${s}" ]] && cp -a "${backup}${s}" "${keep}/space-ui.db${s}"
+            done
+        fi
     fi
-    chmod +x "$tmp"
-    cp -f "$tmp" ${space_ui_folder}/space-ui.sh
-    mv -f "$tmp" /usr/bin/space-ui
-    LOGI "The menu of v${version} is in place. Run space-ui again."
-    exit 0
+    if ! confirm "Install v${version} in place of v${current}?" "y"; then
+        LOGE "Cancelled"
+        [[ -n "$keep" ]] && rm -rf "$keep"
+        [[ $# == 0 ]] && before_show_menu
+        return 0
+    fi
+
+    if bash "${space_ui_folder}/update.sh" "v${version}"; then
+        LOGI "v${version} is running."
+        [[ -n "$keep" ]] && restore_db "${keep}/space-ui.db"
+    else
+        LOGE "Installing v${version} failed: $(cat "${log_folder}/update.result" 2> /dev/null). The full output is in ${log_folder}/update.log"
+    fi
+    [[ -n "$keep" ]] && rm -rf "$keep"
+    [[ $# == 0 ]] && before_show_menu
 }
 
-legacy_version() {
-    echo -n "Enter the panel version (like 3.0.0): "
-    read -r tag_version
-    tag_version=${tag_version#v}
-
-    if ! [[ "$tag_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "A version is three numbers, like 3.0.0. Exiting."
-        exit 1
+# restore_db puts a database backup in place of the current database with
+# the panel stopped. If the panel does not run on it, the current one comes
+# back.
+restore_db() {
+    local from="$1" db="${db_folder}/space-ui.db" now s
+    svc() { if [[ $release == "alpine" ]]; then rc-service space-ui "$1" > /dev/null 2>&1; else systemctl "$1" space-ui > /dev/null 2>&1; fi; }
+    now=$(mktemp -d)
+    svc stop
+    for s in "" -wal -shm; do
+        [[ -f "${db}${s}" ]] && mv -f "${db}${s}" "${now}/space-ui.db${s}"
+    done
+    for s in "" -wal -shm; do
+        [[ -f "${from}${s}" ]] && cp -a "${from}${s}" "${db}${s}"
+    done
+    svc start
+    sleep 5
+    if check_status; then
+        LOGI "The database backup is in place and the panel runs on it."
+    else
+        LOGE "The panel did not run on the database backup; the database it had is back."
+        svc stop
+        rm -f "${db}" "${db}-wal" "${db}-shm"
+        for s in "" -wal -shm; do
+            [[ -f "${now}/space-ui.db${s}" ]] && mv -f "${now}/space-ui.db${s}" "${db}${s}"
+        done
+        svc start
     fi
-    if [[ "$(printf '%s\n' 3.0.0 "$tag_version" | sort -V | head -n1)" != "3.0.0" ]]; then
-        echo "Versions before 3.0.0 are not Space UI. Exiting."
-        exit 1
-    fi
-
-    echo "Downloading and installing panel version $tag_version..."
-    bash <(curl -Ls "https://raw.githubusercontent.com/disp911/space-ui/v${tag_version}/install.sh") "v${tag_version}"
+    rm -rf "$now"
 }
 
 # Function to handle the deletion of the script file
@@ -1642,7 +1680,7 @@ show_usage() {
 │  ${blue}space-ui banlog${plain}                - Check Fail2ban ban logs          │
 │  ${blue}space-ui update${plain}                - Update                           │
 │  ${blue}space-ui update-all-geofiles${plain}   - Update all geo files             │
-│  ${blue}space-ui legacy${plain}                - Legacy version                   │
+│  ${blue}space-ui install-version${plain}       - Install a chosen version         │
 │  ${blue}space-ui install${plain}               - Install                          │
 │  ${blue}space-ui uninstall${plain}             - Uninstall                        │
 └────────────────────────────────────────────────────────────────────┘"
@@ -1656,34 +1694,33 @@ show_menu() {
 │────────────────────────────────────────────────│
 │   ${green}1.${plain} Install                                   │
 │   ${green}2.${plain} Update                                    │
-│   ${green}3.${plain} Update Menu                               │
-│   ${green}4.${plain} Legacy Version                            │
-│   ${green}5.${plain} Uninstall                                 │
+│   ${green}3.${plain} Install a Version                         │
+│   ${green}4.${plain} Uninstall                                 │
 │────────────────────────────────────────────────│
-│   ${green}6.${plain} Reset Username & Password                 │
-│   ${green}7.${plain} Reset Web Base Path                       │
-│   ${green}8.${plain} View Current Settings                     │
+│   ${green}5.${plain} Reset Username & Password                 │
+│   ${green}6.${plain} Reset Web Base Path                       │
+│   ${green}7.${plain} View Current Settings                     │
 │────────────────────────────────────────────────│
-│   ${green}9.${plain} Start                                     │
-│  ${green}10.${plain} Stop                                      │
-│  ${green}11.${plain} Restart                                   │
-│  ${green}12.${plain} Restart Xray                              │
-│  ${green}13.${plain} Check Status                              │
-│  ${green}14.${plain} Logs                                      │
+│   ${green}8.${plain} Start                                     │
+│   ${green}9.${plain} Stop                                      │
+│  ${green}10.${plain} Restart                                   │
+│  ${green}11.${plain} Restart Xray                              │
+│  ${green}12.${plain} Check Status                              │
+│  ${green}13.${plain} Logs                                      │
 │────────────────────────────────────────────────│
-│  ${green}15.${plain} Enable Autostart                          │
-│  ${green}16.${plain} Disable Autostart                         │
+│  ${green}14.${plain} Enable Autostart                          │
+│  ${green}15.${plain} Disable Autostart                         │
 │────────────────────────────────────────────────│
-│  ${green}17.${plain} Website & Certificate                     │
-│  ${green}18.${plain} IP Limit Management                       │
-│  ${green}19.${plain} Firewall Management                       │
-│  ${green}20.${plain} SSH Port Forwarding                       │
+│  ${green}16.${plain} Website & Certificate                     │
+│  ${green}17.${plain} IP Limit Management                       │
+│  ${green}18.${plain} Firewall Management                       │
+│  ${green}19.${plain} SSH Port Forwarding                       │
 │────────────────────────────────────────────────│
-│  ${green}21.${plain} Update Geo Files                          │
+│  ${green}20.${plain} Update Geo Files                          │
 ╚────────────────────────────────────────────────╝
 "
     show_status
-    echo && read -rp "Please enter your selection [0-21]: " num
+    echo && read -rp "Please enter your selection [0-20]: " num
 
     case "${num}" in
         0)
@@ -1696,64 +1733,61 @@ show_menu() {
             check_install && update
             ;;
         3)
-            check_install && update_menu
+            check_install && install_version
             ;;
         4)
-            check_install && legacy_version
-            ;;
-        5)
             check_install && uninstall
             ;;
-        6)
+        5)
             check_install && reset_user
             ;;
-        7)
+        6)
             check_install && reset_webbasepath
             ;;
-        8)
+        7)
             check_install && check_config
             ;;
-        9)
+        8)
             check_install && start
             ;;
-        10)
+        9)
             check_install && stop
             ;;
-        11)
+        10)
             check_install && restart
             ;;
-        12)
+        11)
             check_install && restart_xray
             ;;
-        13)
+        12)
             check_install && status
             ;;
-        14)
+        13)
             check_install && show_log
             ;;
-        15)
+        14)
             check_install && enable
             ;;
-        16)
+        15)
             check_install && disable
             ;;
-        17)
+        16)
             check_install && site_menu
             ;;
-        18)
+        17)
             iplimit_main
             ;;
-        19)
+        18)
             firewall_menu
             ;;
-        20)
+        19)
             check_install && SSH_port_forwarding
             ;;
-        21)
+        20)
             update_geo
             ;;
         *)
-            LOGE "Please enter the correct number [0-21]"
+            LOGE "Please enter the correct number [0-20]"
             ;;
     esac
 }
@@ -1822,8 +1856,8 @@ if [[ $# > 0 ]]; then
         "update")
             check_install 0 && update 0
             ;;
-        "legacy")
-            check_install 0 && legacy_version 0
+        "install-version")
+            check_install 0 && install_version 0
             ;;
         "install")
             check_uninstall 0 && install 0

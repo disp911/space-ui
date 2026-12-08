@@ -101,6 +101,23 @@ jobs:
           test "$(cat /var/log/space-ui/update.result)" = "ok ${TO}"
           test -z "$(ls -d /usr/local/space-ui.new.* 2> /dev/null)"
 
+      # Back to the first release with the menu's Install a Version, putting
+      # back the database backup made on it: a setting changed since then
+      # must be gone. Releases before v3.0.20 can't be installed this way.
+      - name: Go back with Install a Version
+        run: |
+          set -x
+          if [ "$(printf '%s\n' 3.0.20 "${FROM#v}" | sort -V | head -n1)" != 3.0.20 ]; then
+            echo "${FROM} predates Install a Version; skipped."
+            exit 0
+          fi
+          sudo /usr/local/space-ui/space-ui setting -webBasePath changedpath123 > /dev/null
+          printf '%s\ny\ny\n' "${FROM#v}" | sudo space-ui install-version
+          test "$(/usr/local/space-ui/space-ui -v)" = "${FROM#v}"
+          systemctl is-active space-ui
+          test "$(cat /var/log/space-ui/update.result)" = "ok ${FROM}"
+          sudo /usr/local/space-ui/space-ui setting -show true | grep -q 'webBasePath: /\?testpath123'
+
       - name: Show the update log
         if: always()
         run: |
