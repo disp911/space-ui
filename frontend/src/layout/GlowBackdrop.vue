@@ -26,15 +26,15 @@ defineProps<{ still?: boolean }>()
   --glow-opacity: .85;
   /*
    * Part of the page, not fixed to the screen: iOS Safari draws nothing fixed
-   * under its floating bottom bar. As tall as the screen with its bars hidden
-   * (100lvh), so the glow keeps to the bottom of the screen.
+   * under its floating bottom bar. Exactly as tall as the page: any taller
+   * and a page shorter than the screen scrolls, sliding its content under
+   * the sticky bars. Below the page Safari paints its own strip anyway.
    */
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
   height: 100%;
-  height: max(100%, 100lvh);
   overflow: hidden;
   pointer-events: none;
 }
