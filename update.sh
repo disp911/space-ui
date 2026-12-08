@@ -17,6 +17,9 @@
 # The output goes to update.log in the log folder as well; update.result
 # there holds the outcome the panel shows: "ok vX.Y.Z" or "failed: why";
 # after a failure the panel runs the version it ran before.
+#
+# One update runs at a time: both steps hold update_lock. Holding it, an
+# update first tidies up after one a crash or a reboot cut short.
 
 red='\033[0;31m'
 green='\033[0;32m'
@@ -32,6 +35,8 @@ update_result="${log_folder}/update.result"
 repo="disp911/space-ui"
 releases_api="https://api.github.com/repos/${repo}/releases"
 backups_kept=3
+# The menu (space-ui.sh) takes the same lock.
+update_lock=/run/space-ui-update.lock
 
 say() { echo -e "${green}$*${plain}"; }
 warn() { echo -e "${yellow}$*${plain}"; }
@@ -183,15 +188,32 @@ svc_stop() {
     if alpine; then rc-service space-ui stop > /dev/null 2>&1; else systemctl stop space-ui > /dev/null 2>&1; fi
 }
 
+# The panel must not inherit the update lock (fd 9) and hold it for good.
 svc_start() {
     if alpine; then
         rc-update add space-ui > /dev/null 2>&1
-        rc-service space-ui start > /dev/null 2>&1
+        rc-service space-ui start > /dev/null 2>&1 9>&-
     else
         systemctl daemon-reload > /dev/null 2>&1
         systemctl enable space-ui > /dev/null 2>&1
-        systemctl start space-ui > /dev/null 2>&1
+        systemctl start space-ui > /dev/null 2>&1 9>&-
     fi
+}
+
+# recover tidies up after an update a crash or a reboot cut short. Between
+# moving the old version aside and the new one in there is no panel folder:
+# then the old version comes back. The folders such updates left beside the
+# panel go. Holding the lock, no running update is using them.
+recover() {
+    local left
+    if [[ ! -e "$space_ui_folder" ]]; then
+        for left in "${space_ui_folder}".new.*/old; do
+            [[ -x "${left}/space-ui" ]] || continue
+            warn "An update was cut short; the version it put aside is back."
+            mv "$left" "$space_ui_folder" && break
+        done
+    fi
+    rm -rf "${space_ui_folder}".new.*
 }
 
 svc_active() {
@@ -345,8 +367,15 @@ apply() {
 if [[ "$1" == "--apply" ]]; then
     apply "$2" "$3"
 else
+    # The lock outlives prepare: exec hands fd 9 on to the apply step.
+    exec 9> "$update_lock"
+    if ! flock -n 9; then
+        echo -e "${red}Another update is running; its output is in ${update_log}.${plain}"
+        exit 1
+    fi
     mkdir -p "$log_folder"
     rm -f "$update_result"
-    exec > >(tee "$update_log") 2>&1
+    exec > >(tee "$update_log" 9>&-) 2>&1
+    recover
     prepare "$1"
 fi

@@ -76,6 +76,31 @@ jobs:
           test -f /usr/local/space-ui/update.sh
           test -z "$(ls -d /usr/local/space-ui.new.* 2> /dev/null)"
 
+      # One update at a time: with the lock taken, update.sh refuses and
+      # leaves the last outcome alone.
+      - name: Refuse a second update
+        run: |
+          set -x
+          if sudo flock -n /run/space-ui-update.lock bash /usr/local/space-ui/update.sh "$TO"; then exit 1; fi
+          test "$(cat /var/log/space-ui/update.result)" = "ok ${TO}"
+
+      # A crash between moving the old version aside and the new one in
+      # leaves no panel folder: the menu puts it back and starts it, and the
+      # next update clears what was left.
+      - name: Recover from an update cut short
+        run: |
+          set -x
+          sudo systemctl stop space-ui
+          sudo mkdir /usr/local/space-ui.new.cut /usr/local/space-ui.new.junk
+          sudo mv /usr/local/space-ui /usr/local/space-ui.new.cut/old
+          sudo space-ui status || true
+          test "$(/usr/local/space-ui/space-ui -v)" = "${TO#v}"
+          sleep 5
+          systemctl is-active space-ui
+          sudo bash /usr/local/space-ui/update.sh "$TO"
+          test "$(cat /var/log/space-ui/update.result)" = "ok ${TO}"
+          test -z "$(ls -d /usr/local/space-ui.new.* 2> /dev/null)"
+
       - name: Show the update log
         if: always()
         run: |

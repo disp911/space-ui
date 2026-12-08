@@ -1758,6 +1758,23 @@ show_menu() {
     esac
 }
 
+# An update cut short (a crash, a reboot) between moving the old version
+# aside and the new one in leaves no panel folder; then the old version
+# comes back and starts, as update.sh's recover does. The update lock keeps
+# this off a running update.
+if [[ ! -e "$space_ui_folder" ]]; then
+    (
+        flock -n 9 || exit 0
+        for left in "${space_ui_folder}".new.*/old; do
+            [[ -x "${left}/space-ui" ]] || continue
+            mv "$left" "$space_ui_folder" || exit 0
+            LOGI "An update was cut short; the previous version is back in ${space_ui_folder}."
+            if [[ $release == "alpine" ]]; then rc-service space-ui start 9>&-; else systemctl start space-ui 9>&-; fi
+            break
+        done
+    ) 9> /run/space-ui-update.lock
+fi
+
 if [[ $# > 0 ]]; then
     case $1 in
         "start")
