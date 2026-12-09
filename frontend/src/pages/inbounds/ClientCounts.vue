@@ -29,7 +29,7 @@ const states = computed(() => {
 
 <template>
   <div :class="['counts', { 'counts--labelled': labelled }]">
-    <XChip tone="ok" icon="user" mono :title="t('inbounds.clients')">{{ counts.clients }}</XChip>
+    <XChip tone="unl" icon="user" mono :title="t('inbounds.clients')">{{ counts.clients }}</XChip>
     <XCountList v-for="s in states" :key="s.key" :tone="s.tone" :label="s.label" :items="s.items" :dot="s.dot" :labelled="labelled" />
     <span v-if="reserveOnline && !counts.online.length" class="counts__room" aria-hidden="true" inert>
       <XCountList tone="ok" :label="t('inbounds.stOnline')" :items="[]" dot />
