@@ -157,6 +157,7 @@ function select(key: string, o: Outbound, i: number) {
       numbered
       center
       @select="select"
+      @open="(row, i) => select('edit', row, i)"
     >
       <template #cell-tag="{ row }">
         <div class="outbounds__tag">

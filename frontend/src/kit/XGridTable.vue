@@ -25,7 +25,10 @@ export interface GridColumn {
  * Escape to drop), its number and a menu of actions. On phones every row
  * becomes a card: the handle, the number, the head columns and the menu on
  * top, the other columns with their labels under it, empty ones left out.
- * A cell shows the `cell-<key>` slot; a blank one shows a dash.
+ * A cell shows the `cell-<key>` slot; a blank one shows a dash. With an
+ * open listener a click anywhere on a row (a card on phones) opens it, but
+ * not on its buttons and links, nor when the pointer moved while pressed, as
+ * it does selecting text; the keyboard opens it from the row's menu.
  */
 const props = defineProps<{
   columns: GridColumn[]
@@ -43,6 +46,8 @@ const props = defineProps<{
   center?: boolean
   /** Inside a card, e.g. a settings section: a smaller radius, no surface of its own; on phones darker cards. */
   nested?: boolean
+  /** The open listener (@open), a prop so the table knows whether rows open on a click. */
+  onOpen?: (row: T, index: number) => void
 }>()
 const emit = defineEmits<{ move: [from: number, to: number]; select: [key: string, row: T, index: number] }>()
 const { t } = useI18n()
@@ -76,6 +81,21 @@ const lifted = ref(-1)
 const target = ref(-1)
 const offset = ref(0)
 const byKeyboard = ref(false)
+
+/**
+ * A click on a row opens it, unless it was on a control of its own or the
+ * pointer moved while pressed: that selected text.
+ */
+let pressedAt: [number, number] = [0, 0]
+function pressRow(e: PointerEvent) {
+  pressedAt = [e.clientX, e.clientY]
+}
+function openRow(e: MouseEvent, row: T, i: number) {
+  if (!props.onOpen || lifted.value >= 0) return
+  if ((e.target as Element).closest('button, a, input, textarea, select, label, [role="button"]')) return
+  if (Math.hypot(e.clientX - pressedAt[0], e.clientY - pressedAt[1]) > 4) return
+  props.onOpen(row, i)
+}
 
 const rowEls = new Map<number, HTMLElement>()
 const setRow = (i: number) => (el: unknown) => (el ? rowEls.set(i, el as HTMLElement) : rowEls.delete(i))
@@ -197,7 +217,7 @@ function rowStyle(k: number) {
 </script>
 
 <template>
-  <div ref="root" :class="['x-grid', { 'x-grid--phone': phone, 'x-grid--center': center, 'x-grid--nested': nested, 'is-dragging': lifted >= 0 }]" role="table">
+  <div ref="root" :class="['x-grid', { 'x-grid--phone': phone, 'x-grid--center': center, 'x-grid--nested': nested, 'x-grid--openable': onOpen, 'is-dragging': lifted >= 0 }]" role="table">
     <span :id="hintId" hidden>{{ t('kit.moveHint') }}</span>
 
     <div v-if="!phone" class="x-grid__head x-table-head" role="row">
@@ -218,6 +238,8 @@ function rowStyle(k: number) {
       :class="['x-grid__row', { 'is-lifted': i === lifted, 'is-following': i === lifted && !byKeyboard }]"
       :style="rowStyle(i)"
       role="row"
+      @pointerdown="pressRow"
+      @click="openRow($event, row, i)"
     >
       <div
         v-if="phone ? lead || headColumns.length : acts"
@@ -348,6 +370,10 @@ function rowStyle(k: number) {
   .x-grid:not(.is-dragging) .x-grid__row:hover {
     background: var(--hov);
   }
+}
+
+.x-grid--openable:not(.is-dragging) .x-grid__row {
+  cursor: pointer;
 }
 
 .x-grid--center:not(.x-grid--phone) .x-grid__row {

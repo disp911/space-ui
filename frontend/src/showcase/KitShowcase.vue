@@ -816,6 +816,7 @@ const spacing = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48, 56]
           sortable
           numbered
           @move="moveDemo"
+          @open="(r) => toast('ok', `Открыто: ${r.to}`)"
         >
           <template #cell-dest="{ row }"><XValueChip label="Domain" :values="row.dest" /></template>
           <template #cell-to="{ row }"><XRouteTarget :tag="row.to" :balancer="row.bal" /></template>
@@ -968,6 +969,7 @@ const spacing = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48, 56]
                 :menu="() => [{ key: 'edit', label: 'Изменить', icon: 'edit' }, { key: 'delete', label: 'Удалить', icon: 'delete', danger: true }]"
                 numbered
                 nested
+                @open="(r) => toast('ok', `Открыто: ${r.address}`)"
               >
                 <template #cell-address="{ row }"><span class="kit__mono">{{ row.address }}</span></template>
                 <template #cell-domains="{ row }"><XValueChip :values="row.domains" /></template>

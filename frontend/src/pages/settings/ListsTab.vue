@@ -136,6 +136,7 @@ async function remove() {
       numbered
       center
       @select="select"
+      @open="(row) => select('edit', row)"
     >
       <template #cell-name="{ row }"><span class="lists__mono">{{ row.name }}</span></template>
       <template #cell-kind="{ row }">

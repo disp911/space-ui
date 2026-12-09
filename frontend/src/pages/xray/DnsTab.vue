@@ -272,6 +272,7 @@ function savePool(p: Pool) {
             numbered
             nested
             @select="selectServer"
+            @open="(row, i) => selectServer('edit', row, i)"
           >
             <template #cell-address="{ row }">
               <span class="dns-list__value">{{ dnsAddress(row) }}</span>
@@ -304,6 +305,7 @@ function savePool(p: Pool) {
             numbered
             nested
             @select="selectPool"
+            @open="(row, i) => selectPool('edit', row, i)"
           >
             <template #cell-ipPool="{ row }">
               <span class="dns-list__value">{{ row.ipPool }}</span>

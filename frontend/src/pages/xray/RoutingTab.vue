@@ -80,6 +80,7 @@ function saveRule(rule: Rule) {
       numbered
       @move="move"
       @select="select"
+      @open="(row, i) => select('edit', row, i)"
     >
       <template v-for="g in ruleGroups" :key="g.key" #[`cell-${g.key}`]="{ row }">
         <XValueChip v-for="c in chips(row, g.key)" :key="c.label" :label="c.label" :values="c.values" />

@@ -116,6 +116,7 @@ watch(
         :row-label="(i) => t('xray.balN', { n: i + 1 })"
         numbered
         @select="select"
+        @open="(row, i) => select('edit', row, i)"
       >
         <template #cell-tag="{ row }">
           <span class="balancers__tag x-ellipsis" :title="row.tag">{{ row.tag }}</span>
