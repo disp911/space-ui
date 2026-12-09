@@ -198,19 +198,22 @@ install_version() {
         return 0
     fi
 
+    local failed=0
     if bash "${space_ui_folder}/update.sh" "v${version}"; then
         LOGI "v${version} is running."
-        [[ -n "$keep" ]] && restore_db "${keep}/space-ui.db"
+        if [[ -n "$keep" ]]; then restore_db "${keep}/space-ui.db" || failed=1; fi
     else
         LOGE "Installing v${version} failed: $(cat "${log_folder}/update.result" 2> /dev/null). The full output is in ${log_folder}/update.log"
+        failed=1
     fi
-    [[ -n "$keep" ]] && rm -rf "$keep"
-    [[ $# == 0 ]] && before_show_menu
+    if [[ -n "$keep" ]]; then rm -rf "$keep"; fi
+    if [[ $# == 0 ]]; then before_show_menu; fi
+    return $failed
 }
 
 # restore_db puts a database backup in place of the current database with
 # the panel stopped. If the panel does not run on it, the current one comes
-# back.
+# back and it fails.
 restore_db() {
     local from="$1" db="${db_folder}/space-ui.db" now s
     svc() { if [[ $release == "alpine" ]]; then rc-service space-ui "$1" > /dev/null 2>&1; else systemctl "$1" space-ui > /dev/null 2>&1; fi; }
@@ -234,6 +237,8 @@ restore_db() {
             [[ -f "${now}/space-ui.db${s}" ]] && mv -f "${now}/space-ui.db${s}" "${db}${s}"
         done
         svc start
+        rm -rf "$now"
+        return 1
     fi
     rm -rf "$now"
 }
