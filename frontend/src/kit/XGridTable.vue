@@ -82,6 +82,21 @@ const target = ref(-1)
 const offset = ref(0)
 const byKeyboard = ref(false)
 
+/** What answers a click itself, so the row under it does not. */
+const CONTROLS = 'button, a, input, textarea, select, label, [role="button"]'
+/**
+ * Whether a click was on a control of the row. The event's own path keeps the
+ * button even when its icon gave way to a spinner before the click got here;
+ * a button at work lets clicks through to the row, so it is told by its place.
+ */
+function onControl(e: MouseEvent) {
+  if (e.composedPath().some((el) => el instanceof Element && el.matches(CONTROLS))) return true
+  return [...(e.currentTarget as Element).querySelectorAll(CONTROLS)].some((el) => {
+    const r = el.getBoundingClientRect()
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+  })
+}
+
 /**
  * A click on a row opens it, unless it was on a control of its own or the
  * pointer moved while pressed: that selected text.
@@ -92,7 +107,7 @@ function pressRow(e: PointerEvent) {
 }
 function openRow(e: MouseEvent, row: T, i: number) {
   if (!props.onOpen || lifted.value >= 0) return
-  if ((e.target as Element).closest('button, a, input, textarea, select, label, [role="button"]')) return
+  if (onControl(e)) return
   if (Math.hypot(e.clientX - pressedAt[0], e.clientY - pressedAt[1]) > 4) return
   props.onOpen(row, i)
 }
