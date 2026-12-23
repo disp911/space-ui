@@ -102,7 +102,7 @@ const linkHint = 'vmess:// vless:// trojan:// ss:// hysteria2://'
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="title" size="md" cancel scroll-body stack>
+  <XModal v-model:open="open" :title="title" size="md" cancel scroll-body stack :tall="mode === 'json'">
     <div class="outbound">
       <div class="outbound__mode">
         <XSegmented v-model="mode" :options="modes" block :label="title" />
@@ -144,7 +144,7 @@ const linkHint = 'vmess:// vless:// trojan:// ss:// hysteria2://'
             <XButton variant="primary" icon="download" :label="t('xray.linkImport')" :disabled="!link.trim()" @click="importLink" />
           </div>
         </XField>
-        <XCodeEditor :model-value="json" :height="420" :phone-height="360" label="JSON" @update:model-value="onJson" />
+        <XCodeEditor :model-value="json" :height="240" :phone-height="240" fill label="JSON" @update:model-value="onJson" />
       </template>
     </div>
 
@@ -155,8 +155,10 @@ const linkHint = 'vmess:// vless:// trojan:// ss:// hysteria2://'
 </template>
 
 <style scoped>
+/* Fills a tall window, for the JSON editor to take its room. */
 .outbound {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
 }

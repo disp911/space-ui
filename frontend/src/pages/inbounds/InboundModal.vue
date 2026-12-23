@@ -180,14 +180,14 @@ async function save() {
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="editing ? t('inbounds.editTitle') : t('inbounds.addTitle')" size="md" cancel scroll-body stack :dismissible="!saving">
+  <XModal v-model:open="open" :title="editing ? t('inbounds.editTitle') : t('inbounds.addTitle')" size="md" cancel scroll-body stack :tall="mode === 'json'" :dismissible="!saving">
     <div class="inbound">
       <div class="inbound__mode">
         <XSegmented v-model="mode" :options="modes" block :label="editing ? t('inbounds.editTitle') : t('inbounds.addTitle')" />
       </div>
 
       <template v-if="mode === 'json'">
-        <XCodeEditor :model-value="json" :height="560" :phone-height="420" label="JSON" @update:model-value="onJson" />
+        <XCodeEditor :model-value="json" :height="240" :phone-height="240" fill label="JSON" @update:model-value="onJson" />
         <XFieldNote v-if="protocolKept">{{ t('inbounds.jsonProtocolKept', { p: props.inbound!.protocol }) }}</XFieldNote>
       </template>
 
@@ -258,8 +258,10 @@ async function save() {
 </template>
 
 <style scoped>
+/* Fills a tall window, for the JSON editor to take its room. */
 .inbound {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
 }

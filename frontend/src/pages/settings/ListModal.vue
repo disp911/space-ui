@@ -275,7 +275,7 @@ async function save() {
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="list ? t('settings.listEditTitle', { name: list.name }) : t('settings.listNew')" size="lg" full cancel :dismissible="!saving">
+  <XModal v-model:open="open" :title="list ? t('settings.listEditTitle', { name: list.name }) : t('settings.listNew')" size="lg" full cancel :tall="mode === 'json'" :scroll-body="mode === 'json'" :dismissible="!saving">
     <div class="list-window">
       <div class="list-window__mode">
         <XSegmented v-model="mode" :options="modes" block :label="t('settings.listSections')" />
@@ -290,7 +290,7 @@ async function save() {
       </XFieldGrid>
 
       <template v-if="mode === 'json'">
-        <XCodeEditor :model-value="json" :height="420" :phone-height="360" label="JSON" @update:model-value="onJson" />
+        <XCodeEditor :model-value="json" :height="240" :phone-height="240" fill label="JSON" @update:model-value="onJson" />
         <XFieldNote v-if="jsonShape" tone="err" attached>{{ t('settings.listJsonShape') }}</XFieldNote>
         <XFieldNote v-else-if="jsonProblem" tone="err" attached>{{ jsonProblem }}</XFieldNote>
         <XFieldNote v-else-if="jsonV6" tone="warn" attached>{{ jsonV6 }}</XFieldNote>
@@ -354,6 +354,11 @@ async function save() {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Fills a tall window, for the JSON editor to take its room. */
+.list-window {
+  flex: 1 0 auto;
 }
 
 .list-window__sections {

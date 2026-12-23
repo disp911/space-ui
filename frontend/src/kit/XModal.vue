@@ -22,7 +22,7 @@ const props = withDefaults(
     flush?: boolean
     /** On phones fills the screen instead of rising as a sheet: logs, editors. */
     full?: boolean
-    /** On desktop as tall as the screen allows, whatever it holds: the body gives its room to one box that scrolls, e.g. a log. */
+    /** As tall as the screen allows, whatever it holds: the body gives its room to one box that scrolls, e.g. a log or JSON. */
     tall?: boolean
     /** No title bar: the body carries the title, as XConfirm does. */
     headless?: boolean
@@ -196,11 +196,6 @@ onBeforeUnmount(() => {
     height: calc(100dvh - 96px);
     min-height: 400px;
   }
-
-  .x-modal__dialog--tall .x-modal__body {
-    flex: 1;
-    min-height: 0;
-  }
 }
 
 .x-modal__head {
@@ -250,6 +245,11 @@ onBeforeUnmount(() => {
 .x-modal__body--flush {
   gap: 0;
   padding: 0;
+}
+
+.x-modal__dialog--tall .x-modal__body {
+  flex: 1;
+  min-height: 0;
 }
 
 /* The window within the screen's padding; the body scrolls, with room kept for its scrollbar. */
@@ -383,6 +383,10 @@ onBeforeUnmount(() => {
   .x-modal__foot--phone,
   .x-modal__cancel--phone {
     display: flex;
+  }
+
+  .x-modal__dialog--tall {
+    height: 100%;
   }
 
   .x-modal--full {

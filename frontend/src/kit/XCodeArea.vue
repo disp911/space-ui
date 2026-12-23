@@ -5,12 +5,11 @@ import { scrollbarCursor } from './scrollbarCursor'
 /**
  * Monospace text with line numbers, e.g. config.json: a plain text field, no
  * highlighting. The numbers scroll with the text. A height in px, or none to
- * fill the column it sits in; phoneFill drops the height on phones, where a
- * full-screen window gives the text all the room left. While loading the
+ * fill the column it sits in, e.g. a tall window. While loading the
  * lines are grey bars. plain drops the numbers, e.g. a list of links;
  * autofocus has a window put the cursor in it, e.g. text to paste.
  */
-defineProps<{ height?: number; phoneFill?: boolean; loading?: boolean; readonly?: boolean; label?: string; plain?: boolean; autofocus?: boolean }>()
+defineProps<{ height?: number; loading?: boolean; readonly?: boolean; label?: string; plain?: boolean; autofocus?: boolean }>()
 const text = defineModel<string>({ default: '' })
 
 const lines = computed(() => text.value.split('\n').length)
@@ -25,7 +24,7 @@ const skeleton = [14, 30, 46, 38, 24, 52, 44, 30, 20, 48, 36, 26, 42, 18]
 </script>
 
 <template>
-  <div :class="['x-code', { 'x-code--phone-fill': phoneFill }]" :style="{ '--code-h': height ? `${height}px` : undefined }">
+  <div class="x-code" :style="{ '--code-h': height ? `${height}px` : undefined }">
     <div v-if="loading" class="x-code__skeleton x-skeleton" aria-hidden="true">
       <span v-for="(w, i) in skeleton" :key="i" class="x-skeleton__bar" :style="{ width: `${w}%` }" />
     </div>
@@ -98,12 +97,6 @@ const skeleton = [14, 30, 46, 38, 24, 52, 44, 30, 20, 48, 36, 26, 42, 18]
   white-space: pre;
   resize: none;
   tab-size: 2;
-}
-
-@media (max-width: 767px) {
-  .x-code--phone-fill {
-    height: auto;
-  }
 }
 
 .x-code__skeleton {

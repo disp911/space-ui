@@ -46,13 +46,13 @@ function download() {
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="t('dashboard.config')" full>
+  <XModal v-model:open="open" :title="t('dashboard.config')" size="lg" full tall>
     <template #subtitle><span class="mono">config.json</span></template>
 
     <XEmpty v-if="failed" :title="t('dashboard.configFailed', { error: failed })">
       <XButton size="sm" icon="refresh" @click="load">{{ t('dashboard.retry') }}</XButton>
     </XEmpty>
-    <XCodeArea v-else v-model="text" :loading="loading" :height="420" phone-fill label="config.json" />
+    <XCodeArea v-else v-model="text" :loading="loading" label="config.json" />
 
     <template #footer>
       <XButton icon="download" mono :disabled="loading || !!failed" @click="download">config.json</XButton>
