@@ -29,7 +29,7 @@ const columns = computed<GridColumn[]>(() => [
   { key: 'traffic', label: t('xray.outTraffic'), size: 'fit', phone: 'half' },
   // As wide as its heading, which is wider than any delay and status, so a test's result does not move the columns.
   { key: 'result', label: t('xray.outResult'), size: 'fit', phone: 'half' },
-  { key: 'test', label: t('xray.outTest'), size: 'var(--btn-sq)', phone: 'head' },
+  { key: 'test', label: t('xray.outTest'), size: 'fit', phone: 'head' },
 ])
 
 // --- Traffic --------------------------------------------------------------------
@@ -185,7 +185,9 @@ function select(key: string, o: Outbound, i: number) {
         <XTestResult v-bind="result(row)" />
       </template>
       <template #cell-test="{ row }">
-        <XButton
+        <XChip
+          interactive
+          round
           icon="bolt"
           :label="t('xray.outTest')"
           :loading="result(row).state === 'testing'"

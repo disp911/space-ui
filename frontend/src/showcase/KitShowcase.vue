@@ -612,6 +612,9 @@ const spacing = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48, 56]
           <XSelect v-model="demoProto" :options="[{ value: 'vless', label: 'vless' }, { value: 'mtproto', label: 'mtproto', disabled: true, note: 'Подключение mtproto может быть только одно' }]" mono />
           <XDateTime v-model="demoDate" />
           <div class="kit__row kit__row--wrap">
+            <XChip interactive round icon="bolt" label="Тест" />
+            <XChip interactive round icon="bolt" label="Тест" loading />
+            <XChip interactive round icon="bolt" label="Тест" disabled />
             <XTestResult state="idle" />
             <XTestResult state="testing" />
             <XTestResult state="ok" :delay="124" :status="204" />

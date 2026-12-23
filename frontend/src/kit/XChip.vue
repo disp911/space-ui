@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import XIcon from './XIcon.vue'
+import XSpinner from './XSpinner.vue'
 import type { IconName } from './icons'
 import type { Tone } from './types'
 
@@ -19,6 +20,13 @@ const props = withDefaults(
     outline?: boolean
     /** A long value, e.g. a key: at most 300px and its place, cut with an ellipsis. */
     truncate?: boolean
+    /** A circle with only an icon: a small button in a row, e.g. a test; as tall as the chips beside it, larger for a finger on phones. */
+    round?: boolean
+    /** The name of a chip with only an icon. */
+    label?: string
+    /** At work: a spinner in place of the icon, and no clicks. */
+    loading?: boolean
+    disabled?: boolean
   }>(),
   { tone: 'neutral' },
 )
@@ -28,10 +36,15 @@ const props = withDefaults(
   <component
     :is="props.interactive ? 'button' : 'span'"
     :type="props.interactive ? 'button' : undefined"
-    :class="['x-chip', `x-chip--${tone}`, { 'x-chip--mono': mono, 'x-chip--code': code, 'x-chip--interactive': interactive, 'x-chip--outline': outline, 'x-chip--truncate': truncate }]"
+    :class="['x-chip', `x-chip--${tone}`, { 'x-chip--mono': mono, 'x-chip--code': code, 'x-chip--interactive': interactive, 'x-chip--outline': outline, 'x-chip--truncate': truncate, 'x-chip--round': round, 'is-loading': loading }]"
+    :disabled="props.interactive ? disabled : undefined"
+    :aria-label="label"
+    :aria-busy="loading || undefined"
+    :title="label"
   >
     <span v-if="dot" class="x-chip__dot" />
-    <XIcon v-if="icon" :name="icon" :size="12" :stroke="1.6" />
+    <XSpinner v-if="loading" :size="12" />
+    <XIcon v-else-if="icon" :name="icon" :size="12" :stroke="1.6" />
     <span v-if="truncate" class="x-chip__text"><slot /></span>
     <slot v-else />
   </component>
@@ -96,7 +109,7 @@ const props = withDefaults(
 }
 
 @media (hover: hover) {
-  .x-chip--interactive:hover {
+  .x-chip--interactive:hover:not(:disabled) {
     filter: brightness(1.15);
   }
 }
@@ -106,9 +119,32 @@ const props = withDefaults(
   box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--acc-line);
 }
 
-.x-chip--interactive:active,
+.x-chip--interactive:active:not(:disabled),
 .x-chip--interactive.is-active {
   transform: scale(var(--press-scale-chip));
+}
+
+.x-chip--round {
+  justify-content: center;
+  width: var(--chip-h);
+  padding: 0;
+}
+
+.x-chip--interactive:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.x-chip--interactive.is-loading {
+  color: var(--acc-t);
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .x-chip--round {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .x-chip--neutral {
