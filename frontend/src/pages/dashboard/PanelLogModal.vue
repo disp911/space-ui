@@ -122,7 +122,7 @@ const skeleton = [62, 48, 71, 55, 38, 66, 52, 44, 69, 58, 41, 63]
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="t('dashboard.panelLog')" size="wide" flush full>
+  <XModal v-model:open="open" :title="t('dashboard.panelLog')" size="wide" flush full tall>
     <template #subtitle>
       {{ t('dashboard.logLines', { n: count }) }} · <span class="mono">journalctl -u space-ui</span>
     </template>
@@ -219,8 +219,6 @@ const skeleton = [62, 48, 71, 55, 38, 66, 52, 44, 69, 58, 41, 63]
   display: flex;
   flex: 1;
   min-width: 0;
-  /* The window as tall as the connection log's, 629px: it fits a 730px laptop window. */
-  height: 482px;
   padding: 4px 2px 4px 0;
   border: 1px solid var(--line);
   border-radius: var(--nest-r);
@@ -342,10 +340,6 @@ const skeleton = [62, 48, 71, 55, 38, 66, 52, 44, 69, 58, 41, 63]
   .log-bar > .log-download,
   .log-bar > .log-refresh {
     order: 3;
-  }
-
-  .log-box {
-    height: auto;
   }
 }
 </style>

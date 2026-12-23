@@ -223,7 +223,7 @@ async function download() {
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="t('dashboard.xlogTitle')" size="wide" flush full>
+  <XModal v-model:open="open" :title="t('dashboard.xlogTitle')" size="wide" flush full tall>
     <template #subtitle>
       <template v-if="data?.date">{{ t('dashboard.xlogSubtitle', { n: formatNumber(total), date: day }, total) }}</template>
       <template v-else>{{ t('dashboard.logEmpty') }}</template>
@@ -276,7 +276,6 @@ async function download() {
         :row-key="(r: Row) => r.id"
         :row-tone="(r: Row) => tones[r.kind]"
         :loading="loading"
-        :height="396"
       >
         <template #cell-outbound="{ row }">
           <XStatusDot size="sm" :color="dots[(row as Row).kind]" class="xlog-dot" /> {{ (row as Row).outbound }}

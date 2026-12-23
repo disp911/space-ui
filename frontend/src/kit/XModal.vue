@@ -22,6 +22,8 @@ const props = withDefaults(
     flush?: boolean
     /** On phones fills the screen instead of rising as a sheet: logs, editors. */
     full?: boolean
+    /** On desktop as tall as the screen allows, whatever it holds: the body gives its room to one box that scrolls, e.g. a log. */
+    tall?: boolean
     /** No title bar: the body carries the title, as XConfirm does. */
     headless?: boolean
     /** Cancel in the footer on desktop too, before the window's buttons. */
@@ -111,7 +113,7 @@ onBeforeUnmount(() => {
           :aria-labelledby="headless ? undefined : `${id}-title`"
           :aria-label="headless ? title : undefined"
           tabindex="-1"
-          :class="['x-modal__dialog', `x-modal__dialog--${size}`, { 'x-modal__dialog--full': full, 'x-modal__dialog--headless': headless, 'x-modal__dialog--scroll': scrollBody }]"
+          :class="['x-modal__dialog', `x-modal__dialog--${size}`, { 'x-modal__dialog--full': full, 'x-modal__dialog--tall': tall, 'x-modal__dialog--headless': headless, 'x-modal__dialog--scroll': scrollBody }]"
           @pointerdown="onPointerDown"
         >
           <div class="x-modal__grip" aria-hidden="true" />
@@ -187,6 +189,17 @@ onBeforeUnmount(() => {
   .x-modal__dialog--fit {
     width: auto;
     max-width: 100%;
+  }
+
+  /* The screen less the padding around the window; on a very low one the window keeps room for a few lines and scrolls whole. */
+  .x-modal__dialog--tall {
+    height: calc(100dvh - 96px);
+    min-height: 400px;
+  }
+
+  .x-modal__dialog--tall .x-modal__body {
+    flex: 1;
+    min-height: 0;
   }
 }
 

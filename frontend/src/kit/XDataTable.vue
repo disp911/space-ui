@@ -30,7 +30,7 @@ export interface DataTableHandle {
 
 /**
  * A monospace log table: a caps header and rows of one line that scroll inside
- * a box of fixed height. Rows can be tinted by tone. A cell shows row[key], or
+ * a box of fixed height, or of the room its column leaves. Rows can be tinted by tone. A cell shows row[key], or
  * the `cell-<key>` slot. While loading the rows are grey bars; with no rows the
  * empty slot fills the box. Its body, the box that scrolls, is there for the
  * page to read, e.g. a log that waits while the reader is down its rows.
@@ -41,7 +41,7 @@ const props = defineProps<{
   rowKey: (row: T, index: number) => string | number
   rowTone?: (row: T) => RowTone | undefined
   loading?: boolean
-  /** Height of the scrolling body, px. */
+  /** Height of the scrolling body, px; without one the table fills the column it sits in. */
   height?: number
 }>()
 
@@ -72,7 +72,7 @@ const skeleton = [72, 58, 80, 64, 50, 76, 60, 68, 54, 74, 62, 70, 56, 66]
 </script>
 
 <template>
-  <div class="x-table" role="table">
+  <div :class="['x-table', { 'x-table--fill': !height }]" role="table">
     <div class="x-table__head x-table-head" role="row">
       <span v-for="c in columns" :key="c.key" class="x-table__cell x-ellipsis" role="columnheader" :style="cellStyle(c)">{{ c.label }}</span>
     </div>
@@ -141,6 +141,12 @@ const skeleton = [72, 58, 80, 64, 50, 76, 60, 68, 54, 74, 62, 70, 56, 66]
   overflow: hidden auto;
   scrollbar-gutter: stable;
   outline: none;
+}
+
+.x-table--fill,
+.x-table--fill .x-table__body {
+  flex: 1;
+  min-height: 0;
 }
 
 /* A dense row, as a log's. */
