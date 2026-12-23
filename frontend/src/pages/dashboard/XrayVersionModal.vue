@@ -63,7 +63,7 @@ async function install() {
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="t('dashboard.xrayUpdate')" cancel>
+  <XModal v-model:open="open" :title="t('dashboard.xrayUpdate')" cancel shrink>
     <template #subtitle>{{ t('dashboard.xrayVersion') }}</template>
 
     <XNotice tone="warn" :title="t('dashboard.xrayVersionWarnTitle')">{{ t('dashboard.xrayVersionWarn') }}</XNotice>

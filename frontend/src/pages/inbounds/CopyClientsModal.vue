@@ -102,7 +102,7 @@ async function copy() {
 </script>
 
 <template>
-  <XModal v-model:open="open" :title="`${t('inbounds.copyTo')} ${inbound?.remark ?? ''}`" size="table" cancel scroll-body :dismissible="!saving">
+  <XModal v-model:open="open" :title="`${t('inbounds.copyTo')} ${inbound?.remark ?? ''}`" size="table" cancel scroll-body :tall="!!source" :dismissible="!saving">
     <div class="copy">
       <XField v-slot="a" :label="t('inbounds.copySource')">
         <XSelect v-bind="a" v-model="sourceId" :options="sources" />
@@ -113,7 +113,7 @@ async function copy() {
           <XButton size="sm" @click="selectAll">{{ t('inbounds.selectAll') }}</XButton>
           <XButton size="sm" @click="clearAll">{{ t('inbounds.clearAll') }}</XButton>
         </XButtonRow>
-        <XPlainTable :columns="columns" :rows="rows" :row-key="(r) => r.email" :height="282">
+        <XPlainTable :columns="columns" :rows="rows" :row-key="(r) => r.email" :height="180" fill>
           <template #head-email>
             <XCheckbox :model-value="allOn" :indeterminate="someOn" @update:model-value="$event ? selectAll() : clearAll()">Email</XCheckbox>
           </template>
@@ -145,6 +145,8 @@ async function copy() {
 <style scoped>
 .copy {
   display: flex;
+  /* The room of a tall window goes to the table. */
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
 }

@@ -24,6 +24,8 @@ const props = withDefaults(
     full?: boolean
     /** As tall as the screen allows, whatever it holds: the body gives its room to one box that scrolls, e.g. a log or JSON. */
     tall?: boolean
+    /** No taller than the screen: on a low one the box in the body that scrolls, e.g. XPickList, gives up its room. As phones do. */
+    shrink?: boolean
     /** No title bar: the body carries the title, as XConfirm does. */
     headless?: boolean
     /** Cancel in the footer on desktop too, before the window's buttons. */
@@ -113,7 +115,7 @@ onBeforeUnmount(() => {
           :aria-labelledby="headless ? undefined : `${id}-title`"
           :aria-label="headless ? title : undefined"
           tabindex="-1"
-          :class="['x-modal__dialog', `x-modal__dialog--${size}`, { 'x-modal__dialog--full': full, 'x-modal__dialog--tall': tall, 'x-modal__dialog--headless': headless, 'x-modal__dialog--scroll': scrollBody }]"
+          :class="['x-modal__dialog', `x-modal__dialog--${size}`, { 'x-modal__dialog--full': full, 'x-modal__dialog--tall': tall, 'x-modal__dialog--shrink': shrink, 'x-modal__dialog--headless': headless, 'x-modal__dialog--scroll': scrollBody }]"
           @pointerdown="onPointerDown"
         >
           <div class="x-modal__grip" aria-hidden="true" />
@@ -150,7 +152,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 48px 16px;
+  /* Above and below a window: 96px from a 900px high screen on, down to 48px on a low one, where the room is dear. */
+  --modal-gap: clamp(48px, 20dvh - 84px, 96px);
+  padding: var(--modal-gap) 16px;
   overflow-y: auto;
   /* Room for a scrollbar on both sides: a window taller than the screen does not move when it appears. */
   scrollbar-gutter: stable both-edges;
@@ -193,7 +197,12 @@ onBeforeUnmount(() => {
 
   /* The screen less the padding around the window; on a very low one the window keeps room for a few lines and scrolls whole. */
   .x-modal__dialog--tall {
-    height: calc(100dvh - 96px);
+    height: calc(100dvh - 2 * var(--modal-gap));
+    min-height: 400px;
+  }
+
+  .x-modal__dialog--shrink {
+    max-height: calc(100dvh - 2 * var(--modal-gap));
     min-height: 400px;
   }
 }
@@ -247,14 +256,15 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-.x-modal__dialog--tall .x-modal__body {
+.x-modal__dialog--tall .x-modal__body,
+.x-modal__dialog--shrink .x-modal__body {
   flex: 1;
   min-height: 0;
 }
 
 /* The window within the screen's padding; the body scrolls, with room kept for its scrollbar. */
 .x-modal__dialog--scroll {
-  max-height: calc(100dvh - 96px);
+  max-height: calc(100dvh - 2 * var(--modal-gap));
 }
 
 .x-modal__dialog--scroll .x-modal__body {

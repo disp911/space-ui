@@ -22,7 +22,8 @@ export interface PlainColumn {
  * On phones a table turns into a card per row: the first column on top, the
  * others under it with their labels and the fitted ones at the end of that
  * line. A list stays a list with taller rows. With a height the table scrolls
- * under its header, e.g. hundreds of clients, and stays a table on phones.
+ * under its header, e.g. hundreds of clients, and stays a table on phones; with
+ * fill it takes the room its column leaves, no less than that height.
  */
 const props = defineProps<{
   columns: PlainColumn[]
@@ -34,6 +35,8 @@ const props = defineProps<{
   phoneHeight?: number
   /** The table takes that height whatever its rows, none, a few or many, so a window keeps its size when they arrive. */
   fixed?: boolean
+  /** Takes the room its column leaves, e.g. in a tall window; the height is then the least it shrinks to. */
+  fill?: boolean
 }>()
 
 const phone = usePhone()
@@ -42,6 +45,10 @@ const cards = computed(() => phone.value && head.value && !props.height)
 const maxHeight = computed(() => {
   const h = phone.value ? (props.phoneHeight ?? props.height) : props.height
   return h ? `${h}px` : undefined
+})
+const box = computed(() => {
+  if (props.fill) return { flex: `1 0 ${maxHeight.value ?? 'auto'}` }
+  return props.fixed ? { height: maxHeight.value } : { maxHeight: maxHeight.value }
 })
 const first = computed(() => props.columns[0]!)
 const labelled = computed(() => props.columns.slice(1).filter((c) => !c.fit))
@@ -67,7 +74,7 @@ const fitted = computed(() => props.columns.slice(1).filter((c) => c.fit))
     </div>
   </div>
 
-  <div v-else :class="['x-ptable', { 'x-ptable--list': !head, 'x-ptable--phone': phone, 'x-ptable--scroll': !!maxHeight }]" :style="fixed ? { height: maxHeight } : { maxHeight }">
+  <div v-else :class="['x-ptable', { 'x-ptable--list': !head, 'x-ptable--phone': phone, 'x-ptable--scroll': !!maxHeight }]" :style="box">
     <table>
       <thead v-if="head">
         <tr>
