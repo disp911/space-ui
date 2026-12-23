@@ -20,9 +20,10 @@ import { checkJson, type JsonIssue } from './jsonCheck'
  * folded block shows how many lines it hides) and the first mistake marked on
  * its line and told under the text. The model is the text as typed, wrong or
  * not; the page decides what to do with it. Its height in px, phoneHeight on
- * phones; with fit the editor is as tall as its text, up to that height.
+ * phones; with fit the editor is as tall as its text, up to that height; with
+ * fill it takes the room its column leaves, no less than that height.
  */
-const props = withDefaults(defineProps<{ height?: number; phoneHeight?: number; label?: string; fit?: boolean }>(), { height: 560, phoneHeight: 480 })
+const props = withDefaults(defineProps<{ height?: number; phoneHeight?: number; label?: string; fit?: boolean; fill?: boolean }>(), { height: 560, phoneHeight: 480 })
 const text = defineModel<string>({ default: '' })
 const { t } = useI18n()
 
@@ -199,8 +200,10 @@ const reason = computed(() => (issue.value ? reasons.value[issue.value.kind] : '
 </script>
 
 <template>
-  <div :class="['x-code-editor', { 'x-code-editor--fit': fit }]" :style="{ '--editor-h': `${height}px`, '--editor-phone-h': `${phoneHeight}px` }">
-    <div ref="host" class="x-code-editor__host" />
+  <div :class="['x-code-editor', { 'x-code-editor--fit': fit, 'x-code-editor--fill': fill }]" :style="{ '--editor-h': `${height}px`, '--editor-phone-h': `${phoneHeight}px` }">
+    <div class="x-code-editor__room">
+      <div ref="host" class="x-code-editor__host" />
+    </div>
     <div v-if="issue" class="x-code-editor__issue" role="status">
       <XIcon name="alert" :size="14" :stroke="1.5" />
       <span class="x-code-editor__where">{{ t('kit.jsonLine', { line: issue.line, reason }) }}</span>
@@ -233,6 +236,27 @@ const reason = computed(() => (issue.value ? reasons.value[issue.value.kind] : '
 .x-code-editor--fit .x-code-editor__host :deep(.cm-editor) {
   height: auto;
   max-height: calc(var(--editor-h) + 16px);
+}
+
+/* The text is laid over the room, so its length never stretches the column; the mistake's line takes its part of that room. */
+.x-code-editor--fill {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.x-code-editor--fill .x-code-editor__room {
+  position: relative;
+  flex: 1 0 calc(var(--editor-h) + 16px);
+}
+
+.x-code-editor--fill .x-code-editor__host {
+  position: absolute;
+  inset: 0;
+}
+
+.x-code-editor--fill .x-code-editor__host :deep(.cm-editor) {
+  height: 100%;
 }
 
 .x-code-editor__host :deep(.cm-scroller) {
@@ -402,6 +426,10 @@ const reason = computed(() => (issue.value ? reasons.value[issue.value.kind] : '
   .x-code-editor--fit .x-code-editor__host :deep(.cm-editor) {
     height: auto;
     max-height: calc(var(--editor-phone-h) + 16px);
+  }
+
+  .x-code-editor--fill .x-code-editor__room {
+    flex-basis: calc(var(--editor-phone-h) + 16px);
   }
 
   .x-code-editor__host :deep(.cm-lineNumbers .cm-gutterElement) {

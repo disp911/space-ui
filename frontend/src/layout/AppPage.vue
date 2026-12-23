@@ -61,6 +61,13 @@ defineProps<{ title: string; fixed?: boolean; busy?: boolean }>()
   background: var(--bg);
 }
 
+/* A card that fills the page ends as far from the bottom of the window as it starts from the tabs: 16px, not the content's 24. */
+@media (min-width: 768px) {
+  .page--fixed:has(> .x-tab-panel > .x-card--fill) {
+    margin-bottom: -8px;
+  }
+}
+
 .page__head {
   display: flex;
   flex-wrap: wrap;

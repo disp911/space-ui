@@ -9,11 +9,13 @@ defineProps<{
   nested?: boolean
   /** Body without padding, for tables and lists that reach the edges. */
   flush?: boolean
+  /** Takes the room its column leaves, the body in it too: what fills the body reaches the bottom of the page. */
+  fill?: boolean
 }>()
 </script>
 
 <template>
-  <section :class="['x-card', { 'x-card--nested': nested, 'x-card--seamless': seamless }]">
+  <section :class="['x-card', { 'x-card--nested': nested, 'x-card--seamless': seamless, 'x-card--fill': fill }]">
     <header v-if="title || $slots.title || $slots.heading || $slots.actions" class="x-card__head">
       <!-- A control in the title's place, e.g. a switch between two views of the card. -->
       <div v-if="$slots.heading" class="x-card__heading"><slot name="heading" /></div>
@@ -99,6 +101,13 @@ defineProps<{
 
 .x-card__body--flush {
   padding: 0;
+}
+
+.x-card--fill,
+.x-card--fill > .x-card__body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 @media (max-width: 767px) {

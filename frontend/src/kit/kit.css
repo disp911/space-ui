@@ -400,6 +400,13 @@
   animation: x-tab-in var(--t-med) var(--ease);
 }
 
+/* A card that fills its tab: the tab reaches the bottom of the window. */
+.x-tab-panel:has(> .x-card--fill) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
 @keyframes x-tab-in {
   from {
     opacity: 0;

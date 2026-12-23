@@ -8,6 +8,8 @@ import type { XrayConfig } from './model'
 /**
  * The template as JSON, whole or one part of it. Text that parses goes into
  * the template as it is typed; text with a mistake stays in the editor only.
+ * The editor reaches the bottom of the window, whatever its height, so the
+ * page itself has nothing to scroll.
  */
 const { t } = useI18n()
 const f = useXrayForm()
@@ -55,10 +57,10 @@ watch([shown, part], ([value], [, before]) => {
 </script>
 
 <template>
-  <XCard :title="t('xray.template')" :description="t('xray.templateDesc')" seamless>
+  <XCard :title="t('xray.template')" :description="t('xray.templateDesc')" seamless fill>
     <template #actions>
       <XSegmented v-model="part" :options="parts" :label="t('xray.template')" scroll />
     </template>
-    <XCodeEditor v-model="text" :label="t('xray.template')" />
+    <XCodeEditor v-model="text" :height="240" :phone-height="240" fill :label="t('xray.template')" />
   </XCard>
 </template>
